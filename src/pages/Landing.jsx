@@ -9,12 +9,6 @@ const steps = [
   [Art.Surprise, 'Get Your Assignment', "Discover who's your Secret Santa"],
   [Art.WrappedGift, 'Spread the Joy', 'Give a thoughtful gift!'],
 ]
-const features = [
-  [Art.LockedGift, 'Private Secret Santa', "Your assignment stays secret. Only you can see who you're gifting."],
-  [Art.Bubbles, 'Anonymous Conversations', 'Chat with your recipient without revealing your identity.'],
-  [Art.Pouch, 'Flexible Gift Budget', 'Set a spending range that works for everyone.'],
-  [Art.Notebook, 'Personal Wishlists', "Share gift ideas so your Secret Santa knows what you'd love."],
-]
 
 // Adds the "in" class once, when the section scrolls into view
 function useReveal() {
@@ -29,19 +23,10 @@ function useReveal() {
   return ref
 }
 
-const Motes = () => (
-  <div className="motes" aria-hidden="true">
-    {Array.from({ length: 12 }, (_, i) => (
-      <i key={i} style={{ left: (i * 83) % 100 + '%', animationDelay: -(i * 1.7) + 's', animationDuration: 9 + (i % 5) * 2 + 's' }} />
-    ))}
-  </div>
-)
-
 export default function Landing() {
   const [open, setOpen] = useState(false)
   const close = () => setOpen(false)
   const howRef = useReveal()
-  const featRef = useReveal()
   return (
     <div className="landing" id="top">
       <Snow />
@@ -52,8 +37,6 @@ export default function Landing() {
         <nav className={open ? 'open' : ''}>
           <a className="pill-active" href="#top" onClick={close}>Home</a>
           <a href="#how" onClick={close}>How It Works</a>
-          <a href="#features" onClick={close}>Features</a>
-          <a href="#about" onClick={close}>About</a>
           <Link className="btn btn-outline" to="/login">Login</Link>
           <Link className="btn btn-red" to="/register">👤 Register</Link>
         </nav>
@@ -82,24 +65,6 @@ export default function Landing() {
             </li>
           ))}
         </ol>
-      </section>
-
-      <section className="feat" id="features" ref={featRef}>
-        <Motes />
-        <h2>Everything a Gift Exchange Needs</h2>
-        <div className="bento">
-          {features.map(([Icon, title, text], i) => (
-            <article key={title} className={'feat-card c' + (i + 1)} style={{ '--i': i }}>
-              <div className="art"><Icon /></div>
-              <div><h3>{title}</h3><p>{text}</p></div>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <section className="info about" id="about">
-        <h2>About</h2>
-        <p>A free, private way to run a Christmas gift exchange with friends, family or colleagues. Every room is its own separate game.</p>
       </section>
     </div>
   )

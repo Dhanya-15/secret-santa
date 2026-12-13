@@ -47,10 +47,6 @@ background:linear-gradient(90deg,rgba(8,32,22,.85) 0,rgba(8,32,22,.45) 40%,trans
 .drift h2{font-size:1.9rem;margin-bottom:2rem}
 .drift h2 span{padding:0 1rem;border-inline:0}
 .drift h2::before,.drift h2::after{content:"";display:inline-block;width:3.5rem;height:1px;background:var(--gold);vertical-align:middle}
-.info{position:relative;z-index:2;padding:3rem clamp(1rem,6vw,5rem);background:var(--cream);color:var(--green);text-align:center}
-.info:nth-of-type(odd){background:var(--beige)}
-.info h2{font-size:1.8rem;margin-bottom:1.5rem}
-.about p{max-width:42rem;margin:0 auto;line-height:1.7}
 
 /* auth */
 .auth-scene{position:relative;min-height:100vh;display:grid;grid-template-columns:1fr minmax(320px,440px);grid-template-areas:"top top" "sign card";align-items:center;gap:1rem 3rem;padding:1.2rem clamp(1rem,5vw,4rem) 2rem;color:var(--cream);
@@ -219,28 +215,6 @@ img,canvas{max-width:100%}
 .tl h3{font-size:1.2rem;margin:.2rem 0 .3rem;color:var(--ev)}
 .tl p{margin:0;font-size:.9rem;color:var(--fg)}
 
-/* Features: bento */
-.feat{position:relative;overflow:hidden;padding:4.5rem clamp(1rem,6vw,5rem);text-align:center;color:var(--ivory);z-index:2;
-  background:radial-gradient(circle at 15% 0,rgba(213,173,89,.16),transparent 45%),linear-gradient(var(--ev),#06322A)}
-.feat h2{position:relative;font-size:clamp(1.7rem,4vw,2.3rem)}
-.motes{position:absolute;inset:0;pointer-events:none}
-.motes i{position:absolute;bottom:-10px;width:4px;height:4px;border-radius:50%;background:var(--gold2);opacity:0;animation:rise linear infinite}
-@keyframes rise{10%{opacity:.7}90%{opacity:.4}to{transform:translateY(-60vh);opacity:0}}
-.bento{position:relative;display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:minmax(15rem,auto);gap:1.2rem;max-width:68rem;margin:2.5rem auto 0;text-align:left}
-.c1{grid-column:1/3;grid-row:1/3;justify-content:flex-end}.c2{grid-column:3/5;flex-direction:row;align-items:center}
-.feat-card{position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:1rem;padding:1.6rem;overflow:hidden;border-radius:1.6rem;
-  background:linear-gradient(145deg,rgba(13,81,60,.78),rgba(7,61,46,.94));border:1px solid rgba(213,173,89,.35);backdrop-filter:blur(10px);
-  box-shadow:0 18px 40px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,248,233,.12);
-  opacity:0;transform:translateY(24px);transition:opacity .7s,transform .35s,border-color .35s,box-shadow .35s;transition-delay:calc(var(--i)*.12s)}
-.in .feat-card{opacity:1;transform:none}
-.in .feat-card:hover{transform:translateY(-6px);border-color:rgba(213,173,89,.75);box-shadow:0 26px 50px rgba(0,0,0,.45),0 0 28px rgba(213,173,89,.15);transition-delay:0s}
-.feat-card::before{content:"";position:absolute;width:14rem;height:14rem;right:-4rem;top:-5rem;background:radial-gradient(circle,rgba(213,173,89,.22),transparent 65%);pointer-events:none}
-.feat-card .art{width:8rem;height:8rem;margin:0}
-.c1 .art{width:14rem;height:14rem;margin:0 auto}.c2 .art{flex:none}
-.feat-card:hover .art svg{transform:translateY(-6px) scale(1.06);filter:drop-shadow(0 16px 12px rgba(0,0,0,.4)) brightness(1.08)}
-.feat-card h3{color:var(--gold2);font-size:1.3rem;margin-bottom:.3rem}
-.feat-card p{margin:0;color:var(--ivory);opacity:.85;font-size:.92rem;line-height:1.55}
-
 @media (max-width:860px){
   .tl{grid-template-columns:1fr;gap:1.6rem}
   .tl li{display:flex;align-items:center;gap:1rem;text-align:left}
@@ -249,8 +223,5 @@ img,canvas{max-width:100%}
   .tl-line{left:4rem;right:auto;top:4rem;bottom:4rem;width:2px;height:auto}
   .tl-line i{transform:scaleY(0);transform-origin:top}
   .in .tl-line i{transform:scaleY(1)}
-  .bento{grid-template-columns:1fr}
-  .c1,.c2{grid-column:auto;grid-row:auto}
-  .c2{flex-direction:column;align-items:flex-start}
   .c1 .art{width:11rem;height:11rem}
 }
