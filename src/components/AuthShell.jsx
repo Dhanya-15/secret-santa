@@ -1,58 +1,107 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Snow from './Snow'
 import { CURRENCIES } from '../lib/rooms'
 
-export function AuthShell({ title, subtitle, children }) {
+const svg = (children) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    {children}
+  </svg>
+)
+
+export const ICONS = {
+  user: svg(<><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7" /></>),
+  mail: svg(<><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></>),
+  lock: svg(<><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></>),
+  home: svg(<path d="M3 11 12 3l9 8M5 10v10h5v-6h4v6h5V10" />),
+  gift: svg(<><rect x="3" y="8" width="18" height="4" rx="1" /><path d="M5 12v9h14v-9M12 8v13" /><path d="M12 8C9.5 8 8 6.8 8 5.5S9 4 10 4c1.6 0 2 2.4 2 4Zm0 0c2.5 0 4-1.2 4-2.5S15 4 14 4c-1.6 0-2 2.4-2 4Z" /></>),
+  coin: svg(<><circle cx="12" cy="12" r="9" /><path d="M12 7v10M9.5 9.5h4a1.8 1.8 0 0 1 0 3.5h-3a1.8 1.8 0 0 0 0 3.5H15" /></>),
+  eye: svg(<><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></>),
+  eyeOff: svg(<><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4M6.5 6.6C3.7 8.4 2 12 2 12s3.5 7 10 7c1.7 0 3.2-.4 4.5-1" /></>),
+}
+
+const Bow = () => (
+  <svg className="bow" viewBox="0 0 64 42" aria-hidden="true">
+    <defs>
+      <linearGradient id="bowg" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stopColor="#F4DC9A" /><stop offset="1" stopColor="#C79A3F" />
+      </linearGradient>
+    </defs>
+    <path d="M32 22C22 4 4 6 6 18c2 11 20 6 26 4Z" fill="url(#bowg)" />
+    <path d="M32 22c10-18 28-16 26-4-2 11-20 6-26 4Z" fill="url(#bowg)" />
+    <path d="M30 24 20 40M34 24l10 16" stroke="#B8903F" strokeWidth="3" strokeLinecap="round" />
+    <circle cx="32" cy="22" r="5" fill="#E8C877" stroke="#B8903F" />
+  </svg>
+)
+
+// Fixed full-screen page. Only the card body scrolls; header and footer stay put.
+export function AuthShell({ title, subtitle, children, footer }) {
   return (
-    <main className="auth-scene">
-      <Snow />
-      <header className="auth-top">
-        <Link to="/" className="logo"><span className="logo-gift">🎁</span>Secret Santa</Link>
-        <p className="tagline">Share Joy • Spread Kindness • Make it Magical</p>
+    <main className="auth">
+      <div className="auth-bg" aria-hidden="true" />
+      <div className="auth-shade" aria-hidden="true" />
+      <Snow count={26} />
+      <div className="sparks" aria-hidden="true">
+        {Array.from({ length: 14 }, (_, i) => (
+          <i key={i} style={{ left: (i * 37) % 100 + '%', animationDelay: -(i * 1.3) + 's', animationDuration: 8 + (i % 5) * 2 + 's' }} />
+        ))}
+      </div>
+
+      <header className="auth-brand">
+        <Link to="/" className="logo">{ICONS.gift}Secret Santa</Link>
       </header>
-      <section className="auth-sign" aria-hidden="true">
-        <div className="sign-board">
-          <p>Make Christmas<br />a Little More</p>
-          <strong>Magical</strong>
+
+      <div className="auth-tag" aria-hidden="true">
+        <p>Make Christmas a Little More</p>
+        <strong>Magical</strong>
+      </div>
+
+      <section className="acard">
+        <div className="acard-head">
+          <Bow />
+          <h1>{title}</h1>
+          <p className="acard-sub">{subtitle}</p>
         </div>
-      </section>
-      <section className="auth-card">
-        <div className="bells" aria-hidden="true">🔔</div>
-        <h1>{title}</h1>
-        <p className="sub">{subtitle}</p>
-        {children}
-        <div className="trees" aria-hidden="true">🌲🌲🎄🌲🌲</div>
+        <div className="acard-body">{children}</div>
+        {footer && <div className="acard-foot">{footer}</div>}
       </section>
     </main>
   )
 }
 
-export function Field({ icon, type = 'text', multiline, ...rest }) {
+// `icon` may be a key from ICONS (user, mail, lock, home, gift, coin) or any plain text
+export function Field({ icon, type = 'text', multiline, label, ...rest }) {
+  const id = useId()
   const [show, setShow] = useState(false)
   const isPw = type === 'password'
   return (
-    <label className="field">
-      <span className="ico" aria-hidden="true">{icon}</span>
-      {multiline
-        ? <textarea rows={3} aria-label={rest.placeholder} {...rest} />
-        : <input type={isPw && show ? 'text' : type} aria-label={rest.placeholder} {...rest} />}
-      {isPw && (
-        <button type="button" className="eye" onClick={() => setShow(!show)} aria-label={show ? 'Hide password' : 'Show password'}>
-          {show ? '🙈' : '👁'}
-        </button>
-      )}
-    </label>
+    <div className="fgroup">
+      {label && <label className="lbl" htmlFor={id}>{label}</label>}
+      <div className="field">
+        <span className="ico" aria-hidden="true">{ICONS[icon] ?? icon}</span>
+        {multiline
+          ? <textarea id={id} rows={2} aria-label={label || rest.placeholder} {...rest} />
+          : <input id={id} type={isPw && show ? 'text' : type} aria-label={label || rest.placeholder} {...rest} />}
+        {isPw && (
+          <button type="button" className="eye" onClick={() => setShow(!show)} aria-label={show ? 'Hide password' : 'Show password'}>
+            {show ? ICONS.eyeOff : ICONS.eye}
+          </button>
+        )}
+      </div>
+    </div>
   )
 }
 
 export const Notice = ({ kind = 'error', children }) =>
   children ? <p className={'notice ' + kind} role={kind === 'error' ? 'alert' : 'status'}>{children}</p> : null
+
 export const CurrencySelect = (props) => (
-  <label className="field">
-    <span className="ico" aria-hidden="true">💱</span>
-    <select aria-label="Currency" {...props}>
-      {CURRENCIES.map(([code, label]) => <option key={code} value={code}>{label}</option>)}
-    </select>
-  </label>
+  <div className="fgroup">
+    <div className="field">
+      <span className="ico" aria-hidden="true">{ICONS.coin}</span>
+      <select aria-label="Currency" {...props}>
+        {CURRENCIES.map(([code, label]) => <option key={code} value={code}>{label}</option>)}
+      </select>
+    </div>
+  </div>
 )

@@ -33,10 +33,10 @@ export default function ResetPassword() {
         </>
       ) : (
         <form onSubmit={submit} noValidate>
-          <Field icon="🔒" type="password" placeholder="New Password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
-          <Field icon="🔒" type="password" placeholder="Confirm New Password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+          <Field icon="lock" type="password" placeholder="New Password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+          <Field icon="lock" type="password" placeholder="Confirm New Password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
           <Notice>{error}</Notice>
-          <button className="btn btn-red btn-block" disabled={busy}>{busy ? 'Saving…' : '🎁 Save Password'}</button>
+          <button className="btn btn-red btn-block" disabled={busy}>{busy ? 'Saving…' : 'Save Password'}</button>
         </form>
       )}
     </AuthShell>

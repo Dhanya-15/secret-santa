@@ -29,9 +29,9 @@ export default function ForgotPassword() {
         <Notice kind="ok">If an account exists for {email}, a reset link is on its way. Check your inbox and spam folder.</Notice>
       ) : (
         <form onSubmit={submit} noValidate>
-          <Field icon="✉️" type="email" placeholder="Email Address" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <Field icon="mail" type="email" placeholder="Email Address" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
           <Notice>{error}</Notice>
-          <button className="btn btn-red btn-block" disabled={busy}>{busy ? 'Sending…' : '🎁 Send Reset Link'}</button>
+          <button className="btn btn-red btn-block" disabled={busy}>{busy ? 'Sending…' : 'Send Reset Link'}</button>
         </form>
       )}
       <div className="or"><span>or</span></div>

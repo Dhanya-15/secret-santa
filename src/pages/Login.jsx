@@ -25,11 +25,11 @@ export default function Login() {
   return (
     <AuthShell title="Welcome back" subtitle="Log in to your Secret Santa rooms.">
       <form onSubmit={submit} noValidate>
-        <Field icon="✉️" type="email" placeholder="Email Address" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-        <Field icon="🔒" type="password" placeholder="Password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+        <Field icon="mail" type="email" placeholder="Email Address" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+        <Field icon="lock" type="password" placeholder="Password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
         <Link className="forgot" to="/forgot-password">Forgot password?</Link>
         <Notice>{error}</Notice>
-        <button className="btn btn-red btn-block" disabled={busy}>{busy ? 'Logging in…' : '🎁 Log In'}</button>
+        <button className="btn btn-red btn-block" disabled={busy}>{busy ? 'Logging in…' : 'Log In'}</button>
       </form>
       <div className="or"><span>or</span></div>
       <Link className="btn btn-ghost btn-block" to="/register" state={state}>New here? <b>Register →</b></Link>

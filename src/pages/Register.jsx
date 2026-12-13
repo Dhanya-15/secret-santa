@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { supabase, isConfigured } from '../lib/supabase'
-import { AuthShell, Field, Notice } from '../components/AuthShell'
+import { AuthShell, Field, Notice, ICONS } from '../components/AuthShell'
 
 const emailOk = (v) => /^\S+@\S+\.\S+$/.test(v)
 
@@ -33,25 +33,33 @@ export default function Register() {
     })
     setBusy(false)
     if (err) return setError(err.message)
-    // If email confirmation is off, a session exists and the route guard redirects automatically
+    // With a session, the route guard sends you onward. Otherwise email confirmation is on.
     if (!data.session) setInfo('Account created. Check your email and confirm your address, then log in.')
   }
 
   return (
-    <AuthShell title="Register" subtitle="Join the Secret Santa Celebration!">
-      <form onSubmit={submit} noValidate>
-        <Field icon="" placeholder="Full Name" autoComplete="name" value={f.name} onChange={set('name')} />
-        <Field icon="✉️" type="email" placeholder="Email Address" autoComplete="email" value={f.email} onChange={set('email')} />
-        <Field icon="🔒" type="password" placeholder="Password" autoComplete="new-password" value={f.password} onChange={set('password')} />
-        <Field icon="🔒" type="password" placeholder="Confirm Password" autoComplete="new-password" value={f.confirm} onChange={set('confirm')} />
-        <Field icon="🏠" multiline placeholder="Delivery Address" autoComplete="street-address" value={f.address} onChange={set('address')} />
-        <Field icon="🎁" multiline placeholder="Your Wishlist (one item per line)" value={f.wishlist} onChange={set('wishlist')} />
-        <Notice>{error}</Notice>
-        <Notice kind="ok">{info}</Notice>
-        <button className="btn btn-red btn-block" disabled={busy}>{busy ? 'Creating…' : '🎁 Create My Account'}</button>
+    <AuthShell
+      title="Create Your Account"
+      subtitle="Join the Secret Santa Celebration!"
+      footer={
+        <>
+          <Notice>{error}</Notice>
+          <Notice kind="ok">{info}</Notice>
+          <button className="btn btn-red btn-block" form="register-form" disabled={busy}>
+            {ICONS.gift}{busy ? 'Creating...' : 'Create My Account'}
+          </button>
+          <p className="alt">Already have an account? <Link to="/login" state={state}>Login</Link></p>
+        </>
+      }
+    >
+      <form id="register-form" onSubmit={submit} noValidate>
+        <Field label="Full Name" icon="user" placeholder="Your full name" autoComplete="name" value={f.name} onChange={set('name')} />
+        <Field label="Email Address" icon="mail" type="email" placeholder="you@example.com" autoComplete="email" value={f.email} onChange={set('email')} />
+        <Field label="Password" icon="lock" type="password" placeholder="At least 8 characters" autoComplete="new-password" value={f.password} onChange={set('password')} />
+        <Field label="Confirm Password" icon="lock" type="password" placeholder="Repeat your password" autoComplete="new-password" value={f.confirm} onChange={set('confirm')} />
+        <Field label="Delivery Address" icon="home" multiline placeholder="House, street, city, PIN" autoComplete="street-address" value={f.address} onChange={set('address')} />
+        <Field label="Wishlist" icon="gift" multiline rows={3} placeholder="One gift idea per line" value={f.wishlist} onChange={set('wishlist')} />
       </form>
-      <div className="or"><span>or</span></div>
-      <Link className="btn btn-ghost btn-block" to="/login" state={state}>Already have an account? <b>Login →</b></Link>
     </AuthShell>
   )
 }
