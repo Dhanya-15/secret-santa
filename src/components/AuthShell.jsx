@@ -21,7 +21,7 @@ export const ICONS = {
 }
 
 const Bow = () => (
-  <svg className="bow" viewBox="0 0 64 42" aria-hidden="true">
+  <svg className="acard-bow" viewBox="0 0 64 42" aria-hidden="true">
     <defs>
       <linearGradient id="bowg" x1="0" y1="0" x2="1" y2="1">
         <stop offset="0" stopColor="#F4DC9A" /><stop offset="1" stopColor="#C79A3F" />

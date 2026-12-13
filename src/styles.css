@@ -215,25 +215,6 @@ img,canvas{max-width:100%}
   .c1 .art{width:11rem;height:11rem}
 }
 
-/* ===== Auth pages: fixed viewport, card-only scrolling ===== */
-body:has(.auth){overflow:hidden}
-.auth{position:fixed;inset:0;width:100vw;height:100dvh;overflow:hidden;display:grid;grid-template-columns:55fr 45fr;grid-template-rows:minmax(0,1fr);color:var(--ivory)}
-.auth-bg{position:absolute;inset:0;background:url(/bg-desktop.jpg) right center/cover no-repeat,#073D2E;transform:scaleX(-1)}
-.auth-shade{position:absolute;inset:0;background:
-  linear-gradient(90deg,rgba(7,61,46,0) 35%,rgba(5,38,29,.55) 100%),
-  linear-gradient(0deg,rgba(5,38,29,.78),transparent 30%),
-  linear-gradient(180deg,rgba(5,38,29,.5),transparent 18%)}
-.auth-brand{position:absolute;top:clamp(.8rem,3vh,1.6rem);left:clamp(1rem,4vw,3rem);z-index:4}
-.auth-brand .logo svg{width:1.7rem;height:1.7rem}
-.auth-tag{position:absolute;left:clamp(1.2rem,4vw,3.5rem);bottom:clamp(1rem,5vh,3rem);z-index:4;max-width:34rem;text-shadow:0 2px 14px rgba(0,0,0,.6)}
-.auth-tag p{margin:0;font:clamp(1.6rem,2.6vw,2.4rem)/1.1 var(--script);color:#D5AD59}
-.auth-tag strong{display:block;font:400 clamp(3rem,6vw,5.5rem)/1 var(--script);color:#F4DC9A}
-
-.sparks{position:absolute;inset:0;pointer-events:none;z-index:2}
-.sparks i{position:absolute;bottom:-8px;width:4px;height:4px;border-radius:50%;background:#F4DC9A;box-shadow:0 0 8px #D5AD59;opacity:0;animation:sparkrise linear infinite}
-@keyframes sparkrise{15%{opacity:.8}85%{opacity:.3}to{transform:translateY(-70dvh);opacity:0}}
-@media (prefers-reduced-motion:reduce){.sparks{display:none}}
-
 /* The card: header and footer fixed, only .acard-body scrolls */
 .acard{grid-column:2;position:relative;z-index:3;align-self:center;justify-self:center;display:flex;flex-direction:column;
   width:min(29rem,calc(100% - 3rem));max-height:calc(100dvh - 2.4rem);color:#183D30;
@@ -285,4 +266,97 @@ body:has(.auth){overflow:hidden}
   .acard-head{padding:.6rem 1.2rem .3rem}
   .acard-head .bow{display:none}
   .acard-foot{padding:.5rem 1.2rem .7rem}
+}
+
+/* ===== Auth pages: fixed viewport, card-only scrolling ===== */
+html,body{max-width:100%}
+body:has(.auth){overflow:hidden}
+.auth{position:fixed;inset:0;height:100dvh;overflow:hidden;display:grid;
+  grid-template-columns:minmax(0,55fr) minmax(0,45fr);grid-template-rows:minmax(0,1fr);color:var(--ivory)}
+.auth-bg{position:absolute;inset:0;background:url(/bg-desktop.jpg) right center/cover no-repeat,#073D2E;transform:scaleX(-1)}
+.auth-shade{position:absolute;inset:0;background:
+  linear-gradient(90deg,rgba(7,61,46,0) 35%,rgba(5,38,29,.55) 100%),
+  linear-gradient(0deg,rgba(5,38,29,.7),transparent 35%),
+  linear-gradient(180deg,rgba(5,38,29,.6),transparent 22%)}
+
+/* Brand: dark glass pill, bold serif */
+.auth-brand{position:absolute;top:clamp(.7rem,2.5vh,1.4rem);left:clamp(1rem,4vw,3rem);z-index:4}
+.auth-brand .logo{display:inline-flex;align-items:center;gap:.55rem;padding:.4rem 1.2rem .4rem .85rem;border-radius:999px;
+  font:700 1.3rem/1 var(--serif);color:#FFF8E9;letter-spacing:.01em;
+  background:rgba(5,38,29,.74);border:1px solid rgba(213,173,89,.75);backdrop-filter:blur(8px);
+  box-shadow:0 6px 20px rgba(0,0,0,.35);text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.auth-brand .logo svg{width:1.45rem;height:1.45rem;color:#F4DC9A}
+
+/* Tagline: dark glass panel, so it is readable over any part of the photo */
+.auth-tag{position:absolute;left:clamp(1rem,4vw,3rem);bottom:clamp(1rem,5vh,2.6rem);z-index:4;max-width:min(30rem,85%);
+  padding:1rem 1.6rem 1.1rem;border-radius:1.2rem;background:rgba(5,38,29,.68);
+  border:1px solid rgba(213,173,89,.55);backdrop-filter:blur(8px);box-shadow:0 14px 34px rgba(0,0,0,.4)}
+.auth-tag p{margin:0;font:600 clamp(1.1rem,1.8vw,1.5rem)/1.2 var(--serif);color:#FFF8E9;letter-spacing:.02em;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+.auth-tag strong{display:block;font:400 clamp(3rem,5.4vw,4.8rem)/1.05 var(--script);color:#F4DC9A;text-shadow:0 2px 12px rgba(0,0,0,.55)}
+
+.sparks{position:absolute;inset:0;pointer-events:none;z-index:2}
+.sparks i{position:absolute;bottom:-8px;width:4px;height:4px;border-radius:50%;background:#F4DC9A;box-shadow:0 0 8px #D5AD59;opacity:0;animation:sparkrise linear infinite}
+@keyframes sparkrise{15%{opacity:.8}85%{opacity:.3}to{transform:translateY(-70dvh);opacity:0}}
+@media (prefers-reduced-motion:reduce){.sparks{display:none}}
+
+/* The card: header and footer fixed, only .acard-body scrolls */
+.acard{grid-column:2;position:relative;z-index:3;align-self:center;justify-self:center;display:flex;flex-direction:column;min-width:0;
+  width:min(29rem,calc(100% - 3rem));max-height:calc(100dvh - 2.4rem);color:#183D30;
+  background:linear-gradient(180deg,rgba(255,250,238,.97),rgba(247,238,220,.95));
+  border:1px solid rgba(213,173,89,.8);border-radius:1.6rem;backdrop-filter:blur(8px);
+  box-shadow:0 30px 70px rgba(0,0,0,.5),0 0 0 6px rgba(255,248,233,.07),inset 0 1px 0 #fff;
+  animation:cardIn .8s cubic-bezier(.2,.8,.2,1) both}
+@keyframes cardIn{from{opacity:0;transform:perspective(900px) translateY(26px) rotateX(8deg)}}
+.acard-head{flex:none;text-align:center;padding:1rem 1.4rem .6rem}
+.acard-bow{display:block;width:3.2rem;height:2rem;margin:0 auto;animation:bobble 5s ease-in-out infinite;filter:drop-shadow(0 4px 6px rgba(143,106,34,.35))}
+@keyframes bobble{50%{transform:translateY(-4px)}}
+.acard-head h1{font-size:clamp(1.35rem,2.4vw,1.7rem);color:#183D30;margin:.1rem 0 0}
+.acard-sub{margin:.15rem 0 0;font:italic .92rem var(--serif);color:var(--fg)}
+.acard-body{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:.4rem 1.4rem .6rem;
+  scrollbar-width:thin;scrollbar-color:#D5AD59 transparent;overscroll-behavior:contain}
+.acard-body::-webkit-scrollbar{width:6px}
+.acard-body::-webkit-scrollbar-thumb{background:#D5AD59;border-radius:6px}
+.acard-foot{flex:none;padding:.7rem 1.4rem 1rem;border-top:1px solid rgba(213,173,89,.45);background:rgba(255,248,233,.75);border-radius:0 0 1.6rem 1.6rem}
+.acard-foot .notice{margin:0 0 .6rem;padding:.4rem .7rem;font-size:.82rem}
+.acard-foot .btn-red{box-shadow:0 8px 22px rgba(185,35,37,.45),0 0 18px rgba(213,173,89,.35)}
+.btn svg{width:1.1rem;height:1.1rem}
+.alt{margin:.6rem 0 0;text-align:center;font-size:.88rem}
+.alt a{color:var(--red);font-weight:600}
+
+/* Fields: width:0 + flex:1 stops inputs from forcing the card wider than the screen */
+.acard .fgroup{margin-bottom:.65rem}
+.lbl{display:block;margin:0 0 .25rem .3rem;font:500 .78rem var(--sans);color:#183D30}
+.field{transition:border-color .2s,box-shadow .2s}
+.field .ico{display:grid;place-items:center;color:#0D513C}
+.field .ico svg,.eye svg{width:18px;height:18px}
+.eye{display:grid;place-items:center;color:#5d7569}
+.acard .field{margin-bottom:0;padding:.5rem .9rem;align-items:center}
+.acard .field:has(textarea){align-items:flex-start}
+.acard .field:has(textarea) .ico{padding-top:.3rem}
+.acard .field input,.acard .field textarea,.acard .field select{width:0;flex:1 1 0;min-width:0}
+.acard .field input{min-height:30px}
+.acard .field textarea{resize:none;min-height:0}
+
+/* Mobile and any tall/narrow screen (also covers Chrome "Desktop site" on a phone) */
+@media (max-width:860px),(max-aspect-ratio:1/1){
+  .auth{grid-template-columns:minmax(0,1fr)}
+  .auth-bg{background:url(/bg-mobile.jpg) center bottom/cover no-repeat,#073D2E;transform:none}
+  .auth-shade{background:linear-gradient(180deg,rgba(5,38,29,.78),rgba(5,38,29,.15) 38%,rgba(5,38,29,.4))}
+  .auth-tag{display:none}
+  .auth-brand{left:0;right:0;top:.7rem;display:flex;justify-content:center}
+  .auth-brand .logo{font-size:1.15rem}
+  .acard{grid-column:1;align-self:end;margin-bottom:.8rem;width:calc(100% - 1.6rem);max-width:26rem;max-height:calc(100dvh - 4.4rem)}
+  .acard-head{padding:.7rem 1.1rem .3rem}
+  .acard-bow{width:2.6rem;height:1.6rem}
+  .acard-body{padding:.3rem 1.1rem .4rem}
+  .acard-foot{padding:.6rem 1.1rem .8rem}
+  .acard .fgroup{margin-bottom:.5rem}
+  .lbl{font-size:.74rem;margin-bottom:.15rem}
+  .acard .field{padding:.4rem .75rem}
+  .acard .field input,.acard .field textarea,.acard .field select{font-size:16px}
+}
+@media (max-height:620px){
+  .acard-head{padding:.5rem 1.1rem .2rem}
+  .acard-bow{display:none}
+  .acard-foot{padding:.5rem 1.1rem .65rem}
 }
