@@ -88,27 +88,29 @@ export default function Profile() {
   return (
     <Shell wide>
       <div className="pf">
-        <aside className="pf-side">
-          <div className="avatar" aria-hidden="true">{initials(orig?.name)}</div>
-          <h1>{orig?.name || 'Your profile'}</h1>
-          <p className="pf-mail">{user.email}</p>
-          <div className="pf-stats">
-            <div className="pf-stat">
-              <span>Wishlist</span>
-              <span className="chip">{ICONS.gift}{itemsLabel(wishes.length)}</span>
+        <section className="pf-hero">
+          <div className="pf-cover" aria-hidden="true" />
+          <div className="pf-id">
+            <div className="avatar" aria-hidden="true">{initials(orig?.name)}</div>
+            <div className="pf-who">
+              <h1>{orig?.name || 'Your profile'}</h1>
+              <p className="pf-mail">{user.email}</p>
             </div>
-            <div className="pf-stat">
-              <span>Status</span>
+            <div className="pf-badges">
+              <span className="chip">{ICONS.gift}{itemsLabel(wishes.length)}</span>
               {locked
-                ? <span className="chip lock">{ICONS.lock}Locked</span>
-                : <span className="chip">Open to edit</span>}
+                ? <span className="chip lock">{ICONS.lock}Wishlist locked</span>
+                : <span className="chip ok">Open to edit</span>}
             </div>
           </div>
-        </aside>
+        </section>
 
-        <div className="pf-main">
+        <div className="pf-grid">
           <section className="panel">
-            <div className="sec-head"><h2>Personal details</h2></div>
+            <div className="sec-head">
+              <span className="sec-ico">{ICONS.user}</span>
+              <h2>Personal details</h2>
+            </div>
             <p className="sec-sub">Only your Secret Santa sees your address, and only after names are drawn.</p>
             <form onSubmit={saveProfile} noValidate>
               <Field label="Full name" icon="user" placeholder="Your full name" autoComplete="name"
@@ -124,8 +126,9 @@ export default function Profile() {
 
           <section className="panel">
             <div className="sec-head">
+              <span className="sec-ico">{ICONS.gift}</span>
               <h2>My wishlist</h2>
-              <span className="chip">{itemsLabel(wishes.length)}</span>
+              <span className="chip count">{itemsLabel(wishes.length)}</span>
             </div>
             {locked
               ? <Notice kind="ok">Locked: a game you are in has started. Your wishlist was saved for your Secret Santa.</Notice>

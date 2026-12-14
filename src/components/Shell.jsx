@@ -10,7 +10,7 @@ const Back = () => (
 
 export default function Shell({ children, wide }) {
   return (
-    <div className="page">
+    <div className={'page' + (wide ? ' page-wide' : '')}>
       <Snow count={20} />
       <header className="nav">
         <Link to="/dashboard" className="logo"><span className="logo-gift">{ICONS.gift}</span>Secret Santa</Link>
