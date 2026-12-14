@@ -16,6 +16,16 @@ import Assignment from './pages/Assignment'
 import Messages from './pages/Messages'
 import './styles.css'
 
+// Chrome's "Desktop site" draws a phone about 980px wide, then zooms out.
+// Detect that and let the CSS scale the page back up to a phone-sized look.
+const syncDesktopMode = () => {
+  const w = window.innerWidth, h = window.innerHeight
+  const phoneInDesktopMode = navigator.maxTouchPoints > 0 && w > 861 && h / w > 1.6
+  document.documentElement.toggleAttribute('data-dsm', phoneInDesktopMode)
+}
+syncDesktopMode()
+window.addEventListener('resize', syncDesktopMode)
+
 function Gate({ need, children }) {
   const { session, loading } = useAuth()
   const location = useLocation()
