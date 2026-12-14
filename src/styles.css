@@ -345,7 +345,8 @@ body:has(.auth){overflow:hidden}
   .auth-tag{display:none}
   .auth-brand{left:0;right:0;top:.7rem;display:flex;justify-content:center}
   .auth-brand .logo{font-size:1.15rem}
-  .acard{grid-column:1;align-self:end;margin-bottom:.8rem;width:calc(100% - 1.6rem);max-width:26rem;max-height:calc(100dvh - 4.4rem)}
+  .auth{padding:3.6rem 0}
+  .acard{grid-column:1;align-self:center;margin:0;width:calc(100% - 1.6rem);max-width:26rem;max-height:calc(100dvh - 7.2rem)}
   .acard-head{padding:.7rem 1.1rem .3rem}
   .acard-bow{width:2.6rem;height:1.6rem}
   .acard-body{padding:.3rem 1.1rem .4rem}
@@ -363,3 +364,25 @@ body:has(.auth){overflow:hidden}
 
 /* Phone shown in Chrome "Desktop site": scale everything so it looks like a normal phone */
 html[data-dsm]{font-size:3.9vw}
+/* ===== Landing menu ===== */
+.logo-gift{display:inline-grid;place-items:center}
+.logo-gift svg{width:1.6rem;height:1.6rem;color:#F4DC9A}
+.menu-actions{display:contents}
+.burger{display:none}
+@keyframes menuIn{from{opacity:0;transform:translateY(-8px)}}
+
+@media (max-width:860px),(max-aspect-ratio:3/5){
+  .nav{padding:.7rem 1rem}
+  .burger{display:grid;place-items:center;width:2.6rem;height:2.6rem;padding:0;border-radius:.8rem;cursor:pointer;
+    color:var(--ivory);background:rgba(255,248,233,.06);border:1px solid rgba(213,173,89,.6)}
+  .burger svg{width:1.4rem;height:1.4rem}
+  .nav nav.menu{display:none;position:absolute;top:calc(100% + .7rem);left:.8rem;right:.8rem;z-index:20;
+    flex-direction:column;align-items:stretch;gap:0;padding:.5rem;border-radius:1.2rem;
+    background:rgba(6,36,27,.96);border:1px solid rgba(213,173,89,.6);backdrop-filter:blur(12px);
+    box-shadow:0 22px 44px rgba(0,0,0,.55)}
+  .nav nav.menu.is-open{display:flex;animation:menuIn .22s ease both}
+  .nav nav.menu>a:not(.btn){padding:.9rem 1rem;border-radius:.8rem;color:var(--ivory);font-weight:500;background:none}
+  .nav nav.menu>a:not(.btn)+a:not(.btn){border-top:1px solid rgba(213,173,89,.16);border-radius:0}
+  .nav nav.menu>a.pill-active{background:rgba(213,173,89,.16);color:#F4DC9A}
+  .menu-actions{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin-top:.4rem;padding:.8rem .4rem .3rem;border-top:1px solid rgba(213,173,89,.35)}
+}

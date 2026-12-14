@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Snow from '../components/Snow'
 import * as Art from '../components/Art3D'
+import { ICONS } from '../components/AuthShell'
 
 const steps = [
   [Art.OpenGift, 'Create a Room', 'Start your Secret Santa celebration'],
@@ -23,22 +24,44 @@ function useReveal() {
   return ref
 }
 
+const MenuIcon = ({ open }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+    {open ? <path d="M6 6l12 12M18 6 6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
+  </svg>
+)
+
 export default function Landing() {
   const [open, setOpen] = useState(false)
   const close = () => setOpen(false)
+  const headRef = useRef(null)
   const howRef = useReveal()
+
+  // Close the menu on outside tap or Escape
+  useEffect(() => {
+    if (!open) return
+    const away = (e) => { if (!headRef.current?.contains(e.target)) setOpen(false) }
+    const esc = (e) => { if (e.key === 'Escape') setOpen(false) }
+    document.addEventListener('pointerdown', away)
+    document.addEventListener('keydown', esc)
+    return () => { document.removeEventListener('pointerdown', away); document.removeEventListener('keydown', esc) }
+  }, [open])
+
   return (
     <div className="landing" id="top">
       <Snow />
       <Art.Defs />
-      <header className="nav">
-        <Link to="/" className="logo"><span className="logo-gift">🎁</span>Secret Santa</Link>
-        <button className="burger" onClick={() => setOpen(!open)} aria-label="Menu" aria-expanded={open}>☰</button>
-        <nav className={open ? 'open' : ''}>
+      <header className="nav" ref={headRef}>
+        <Link to="/" className="logo" onClick={close}><span className="logo-gift">{ICONS.gift}</span>Secret Santa</Link>
+        <button className="burger" onClick={() => setOpen(!open)} aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} aria-controls="main-menu">
+          <MenuIcon open={open} />
+        </button>
+        <nav id="main-menu" className={'menu' + (open ? ' is-open' : '')}>
           <a className="pill-active" href="#top" onClick={close}>Home</a>
           <a href="#how" onClick={close}>How It Works</a>
-          <Link className="btn btn-outline" to="/login">Login</Link>
-          <Link className="btn btn-red" to="/register">👤 Register</Link>
+          <div className="menu-actions">
+            <Link className="btn btn-outline" to="/login" onClick={close}>Login</Link>
+            <Link className="btn btn-red" to="/register" onClick={close}>Register</Link>
+          </div>
         </nav>
       </header>
 
@@ -48,8 +71,8 @@ export default function Landing() {
           <h1 className="script-xl">Magical</h1>
           <p className="lead">Create your own Secret Santa room, invite your loved ones, and discover the joy of giving surprises.</p>
           <div className="cta">
-            <Link className="btn btn-red btn-lg" to="/register">🎁 Create Your Secret Santa →</Link>
-            <a className="btn btn-outline btn-lg" href="#how">▶ How It Works</a>
+            <Link className="btn btn-red btn-lg" to="/register">Create Your Secret Santa →</Link>
+            <a className="btn btn-outline btn-lg" href="#how">How It Works</a>
           </div>
         </div>
       </section>
