@@ -1,15 +1,22 @@
 import { Link } from 'react-router-dom'
 import Snow from './Snow'
+import { ICONS } from './AuthShell'
 
-export default function Shell({ children }) {
+const Back = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M19 12H5M11 6l-6 6 6 6" />
+  </svg>
+)
+
+export default function Shell({ children, wide }) {
   return (
     <div className="page">
       <Snow count={20} />
       <header className="nav">
-        <Link to="/dashboard" className="logo"><span className="logo-gift">🎁</span>Secret Santa</Link>
-        <Link className="btn btn-outline" to="/dashboard">← Dashboard</Link>
+        <Link to="/dashboard" className="logo"><span className="logo-gift">{ICONS.gift}</span>Secret Santa</Link>
+        <Link className="btn btn-outline back" to="/dashboard"><Back />Dashboard</Link>
       </header>
-      <main className="page-main">{children}</main>
+      <main className={'page-main' + (wide ? ' wide' : '')}>{children}</main>
     </div>
   )
 }
