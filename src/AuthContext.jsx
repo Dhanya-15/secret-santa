@@ -9,12 +9,19 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
+    let alive = true
+    supabase.auth.getSession().then(async ({ data }) => {
+      if (data.session) { try { await supabase.rpc('ensure_profile') } catch { /* ignore */ } }
+      if (!alive) return
       setSession(data.session)
       setLoading(false)
     })
-    const { data } = supabase.auth.onAuthStateChange((_event, s) => setSession(s))
-    return () => data.subscription.unsubscribe()
+    const { data } = supabase.auth.onAuthStateChange((event, s) => {
+      setSession(s)
+      // Not awaited here on purpose: awaiting Supabase calls inside this callback can deadlock
+      if (s && event === 'SIGNED_IN') setTimeout(() => { supabase.rpc('ensure_profile').then(() => {}) }, 0)
+    })
+    return () => { alive = false; data.subscription.unsubscribe() }
   }, [])
 
   return <AuthCtx.Provider value={{ session, user: session?.user ?? null, loading }}>{children}</AuthCtx.Provider>

@@ -19,7 +19,7 @@ export default function Dashboard() {
     let live = true
     ;(async () => {
       const [p, w, r] = await Promise.all([
-        supabase.from('profiles').select('full_name,address').eq('id', user.id).single(),
+        supabase.from('profiles').select('full_name,address').eq('id', user.id).maybeSingle(),
         supabase.from('wishlists').select('id,item_name').eq('user_id', user.id).order('created_at'),
         supabase.from('rooms').select('id,room_name,status,admin_id').order('created_at', { ascending: false }),
       ])
