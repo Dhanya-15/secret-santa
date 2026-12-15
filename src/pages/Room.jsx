@@ -38,7 +38,7 @@ function BudgetForm({ room }) {
         <Field icon={sym} type="number" min="0" placeholder={`Minimum budget (${sym})`} value={f.min} onChange={set('min')} />
         <Field icon={sym} type="number" min="0" placeholder={`Maximum budget (${sym})`} value={f.max} onChange={set('max')} />
       </div>
-      <Field icon="📅" type="date" placeholder="Gift exchange date" value={f.date} onChange={set('date')} />
+      <Field icon="calender" type="date" placeholder="Gift exchange date" value={f.date} onChange={set('date')} />
       <Notice kind={msg.kind}>{msg.text}</Notice>
       <button className="btn btn-gold">Save settings</button>
     </form>
@@ -72,7 +72,7 @@ export default function Room() {
 
       if (prevStatus.current === 'waiting' && r.status === 'started') {
         fireConfetti()
-        setToast('🎄 The game has started! Opening your gift…')
+        setToast('The game has started! Opening your gift…')
         setTimeout(() => nav('/assignment/' + id), 2500)
       }
       prevStatus.current = r.status
@@ -137,7 +137,7 @@ export default function Room() {
 
   return (
     <Shell>
-      {state?.joined && <Notice kind="ok">🎉 You've joined the room!</Notice>}
+      {state?.joined && <Notice kind="ok">You've joined the room!</Notice>}
       {toast && <p className="toast" role="status">{toast}</p>}
       <Notice>{error}</Notice>
 
@@ -151,13 +151,13 @@ export default function Room() {
               <span className={'live' + (live ? ' on' : '')}>{live ? 'Live' : 'Connecting…'}</span>
             </p>
             <p className="meta">
-              🎁 Gift budget: <b>{money(room.minimum_budget, room.currency)} – {money(room.maximum_budget, room.currency)}</b>
-              {room.exchange_date && <> · 📅 {new Date(room.exchange_date + 'T00:00').toLocaleDateString('en-IN', { dateStyle: 'long' })}</>}
+              Gift budget: <b>{money(room.minimum_budget, room.currency)} – {money(room.maximum_budget, room.currency)}</b>
+              {room.exchange_date && <> · Exchange date:{new Date(room.exchange_date + 'T00:00').toLocaleDateString('en-IN', { dateStyle: 'long' })}</>}
             </p>
-            <Link className="btn btn-ghost" to="/profile">✏️ Edit my wishlist</Link>
+            <Link className="btn btn-ghost" to="/profile">Edit my wishlist</Link>
           </section>
 
-          {room.status === 'completed' && <Notice kind="ok">🏁 This game has ended.</Notice>}
+          {room.status === 'completed' && <Notice kind="ok">This game has ended.</Notice>}
 
           {isAdmin && waiting && (
             <>
@@ -171,7 +171,7 @@ export default function Room() {
                 ) : (
                   <p className="meta">For security, the link is only shown right after it's created. Regenerate to get a new one to share.</p>
                 )}
-                <button className="btn btn-ghost" style={{ marginTop: '.8rem' }} onClick={regenerate}>🔄 Regenerate link</button>
+                <button className="btn btn-ghost" style={{ marginTop: '.8rem' }} onClick={regenerate}>Regenerate link</button>
               </section>
 
               <section className="panel">
@@ -186,7 +186,7 @@ export default function Room() {
                   wishlists, and it cannot be undone.
                 </p>
                 <button className="btn btn-red btn-block" disabled={members.length < 2} onClick={() => setConfirming(true)}>
-                  🎅 Start the game
+                  Start the game
                 </button>
                 {members.length < 2 && <p className="meta">You need at least 2 participants to start.</p>}
               </section>
@@ -196,9 +196,9 @@ export default function Room() {
           {room.started_at && (
             <section className="panel">
               <h2>Your Secret Santa gift</h2>
-              <Link className="btn btn-red btn-block" to={'/assignment/' + id}>🎁 See who you got</Link>
+              <Link className="btn btn-red btn-block" to={'/assignment/' + id}>See who you got</Link>
               <Link className="btn btn-ghost btn-block" style={{ marginTop: '.6rem' }} to={'/messages/' + id}>
-                💬 Anonymous messages{unread > 0 && <span className="dot">{unread}</span>}
+                Anonymous messages{unread > 0 && <span className="dot">{unread}</span>}
               </Link>
             </section>
           )}
@@ -210,7 +210,7 @@ export default function Room() {
                 {waiting ? 'Close this room without playing.' : 'Mark the exchange as finished once the gifts have been given.'}{' '}
                 Ending it lets you create a new room.
               </p>
-              <button className="btn btn-ghost" onClick={() => setEndOpen(true)}>🏁 End game</button>
+              <button className="btn btn-ghost" onClick={() => setEndOpen(true)}>End game</button>
             </section>
           )}
 

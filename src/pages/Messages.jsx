@@ -7,11 +7,11 @@ import { Notice } from '../components/AuthShell'
 
 const TABS = {
   giving: {
-    label: '💌 My recipient', other: 'Your recipient',
+    label: 'My recipient', other: 'Your recipient',
     hint: "You're their Secret Santa. They only ever see “Your Secret Santa”, never your name.",
   },
   receiving: {
-    label: '🎅 My Secret Santa', other: 'Your Secret Santa',
+    label: 'My Secret Santa', other: 'Your Secret Santa',
     hint: 'Reply freely. Your Secret Santa never sees your name here, and you never see theirs.',
   },
 }

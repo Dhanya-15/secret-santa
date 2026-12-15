@@ -34,15 +34,15 @@ export default function CreateRoom() {
         <h1>Create a room</h1>
         <p className="meta">You'll be the administrator. You get an invitation link to share after this step.</p>
         <form onSubmit={submit} noValidate>
-          <Field icon="🎄" placeholder="Group name (e.g. Office Secret Santa)" value={f.name} onChange={set('name')} />
+          <Field icon="gift" placeholder="Group name (e.g. Office Secret Santa)" value={f.name} onChange={set('name')} />
           <CurrencySelect value={f.currency} onChange={set('currency')} />
           <div className="row">
             <Field icon={sym} type="number" min="0" placeholder={`Minimum budget (${sym})`} value={f.min} onChange={set('min')} />
             <Field icon={sym} type="number" min="0" placeholder={`Maximum budget (${sym})`} value={f.max} onChange={set('max')} />
           </div>
-          <Field icon="📅" type="date" placeholder="Gift exchange date (optional)" value={f.date} onChange={set('date')} />
+          <Field icon="calender" type="date" placeholder="Gift exchange date (optional)" value={f.date} onChange={set('date')} />
           <Notice>{error}</Notice>
-          <button className="btn btn-red btn-block" disabled={busy}>{busy ? 'Creating…' : '🎁 Create Room'}</button>
+          <button className="btn btn-red btn-block" disabled={busy}>{busy ? 'Creating…' : 'Create Room'}</button>
         </form>
       </section>
     </Shell>

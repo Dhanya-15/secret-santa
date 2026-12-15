@@ -45,7 +45,7 @@ export default function JoinRoom() {
               ? <Notice>This game has already started, so new players cannot join.</Notice>
               : <>
                   <Notice>{error}</Notice>
-                  <button className="btn btn-red btn-block" onClick={join} disabled={busy}>{busy ? 'Joining…' : '🎁 Join this room'}</button>
+                  <button className="btn btn-red btn-block" onClick={join} disabled={busy}>{busy ? 'Joining…' : 'Join this room'}</button>
                 </>}
           </>
         )}

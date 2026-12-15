@@ -1,38 +1,91 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../AuthContext'
 import Snow from '../components/Snow'
+import * as Art from '../components/Art3D'
+import { ICONS, Notice } from '../components/AuthShell'
 
-const STATUS = { waiting: 'Waiting for participants', started: 'Game started', completed: 'Game completed' }
+// Card that tilts toward the pointer (mouse and pen only, never on touch or reduced motion)
+function Tilt({ as: Tag = 'div', className = '', children, ...rest }) {
+  const ref = useRef(null)
+  const move = (e) => {
+    if (e.pointerType === 'touch' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const r = ref.current.getBoundingClientRect()
+    const x = (e.clientX - r.left) / r.width - 0.5
+    const y = (e.clientY - r.top) / r.height - 0.5
+    ref.current.style.setProperty('--ry', x * 10 + 'deg')
+    ref.current.style.setProperty('--rx', -y * 10 + 'deg')
+  }
+  const leave = () => {
+    ref.current?.style.setProperty('--rx', '0deg')
+    ref.current?.style.setProperty('--ry', '0deg')
+  }
+  return (
+    <Tag ref={ref} className={'tilt ' + className} onPointerMove={move} onPointerLeave={leave} {...rest}>
+      {children}
+    </Tag>
+  )
+}
+
+function UserMenu({ onLogout }) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef(null)
+
+  useEffect(() => {
+    if (!open) return
+    const away = (e) => { if (!ref.current?.contains(e.target)) setOpen(false) }
+    const esc = (e) => { if (e.key === 'Escape') setOpen(false) }
+    document.addEventListener('pointerdown', away)
+    document.addEventListener('keydown', esc)
+    return () => { document.removeEventListener('pointerdown', away); document.removeEventListener('keydown', esc) }
+  }, [open])
+
+  return (
+    <div className="umenu" ref={ref}>
+      <button className={'uavatar' + (open ? ' open' : '')} onClick={() => setOpen(!open)}
+        aria-haspopup="menu" aria-expanded={open} aria-label="Account menu">
+        {ICONS.user}
+      </button>
+      {open && (
+        <div className="umenu-pop" role="menu">
+          <Link role="menuitem" to="/profile" onClick={() => setOpen(false)}>{ICONS.user}My profile</Link>
+          <Link role="menuitem" to="/my-rooms" onClick={() => setOpen(false)}>{ICONS.rooms}My rooms</Link>
+          <button role="menuitem" className="danger" onClick={onLogout}>{ICONS.logout}Log out</button>
+        </div>
+      )}
+    </div>
+  )
+}
 
 export default function Dashboard() {
   const { user } = useAuth()
   const nav = useNavigate()
   const [link, setLink] = useState('')
   const [profile, setProfile] = useState(null)
-  const [wishlist, setWishlist] = useState([])
   const [rooms, setRooms] = useState([])
+  const [loaded, setLoaded] = useState(false)
   const [error, setError] = useState('')
 
   useEffect(() => {
     let live = true
     ;(async () => {
-      const [p, w, r] = await Promise.all([
+      const [p, r] = await Promise.all([
         supabase.from('profiles').select('full_name,address').eq('id', user.id).maybeSingle(),
-        supabase.from('wishlists').select('id,item_name').eq('user_id', user.id).order('created_at'),
         supabase.from('rooms').select('id,room_name,status,admin_id').order('created_at', { ascending: false }),
       ])
       if (!live) return
-      if (p.error || w.error || r.error) return setError('Could not load your data. Please refresh.')
-      setProfile(p.data); setWishlist(w.data); setRooms(r.data)
+      if (p.error || r.error) setError('Could not load your data. Please refresh.')
+      else { setProfile(p.data); setRooms(r.data) }
+      setLoaded(true)
     })()
     return () => { live = false }
   }, [user.id])
 
-  const name = profile?.full_name || user.user_metadata?.full_name || 'friend'
-  const needsAddress = profile && (profile.address.trim().length < 10 || profile.address === 'Address not provided')
+  const name = profile?.full_name || user.user_metadata?.full_name || 'Friend'
   const hosted = rooms.find((r) => r.admin_id === user.id && r.status !== 'completed')
+  const active = rooms.filter((r) => r.status !== 'completed').length
+  const needsAddress = profile && (profile.address.trim().length < 10 || profile.address === 'Address not provided')
 
   const join = (e) => {
     e.preventDefault()
@@ -43,77 +96,66 @@ export default function Dashboard() {
 
   return (
     <div className="dash">
-      <Snow count={24} />
+      <Art.Defs />
+      <Snow count={22} />
       <header className="nav">
-        <Link to="/dashboard" className="logo"><span className="logo-gift">🎁</span>Secret Santa</Link>
-        <div className="nav-user">
-          <span className="who">{name}</span>
-          <button className="btn btn-outline" onClick={logout}>Log out</button>
-        </div>
+        <Link to="/dashboard" className="logo"><span className="logo-gift">{ICONS.gift}</span>Secret Santa</Link>
+        <UserMenu onLogout={logout} />
       </header>
 
       <main className="dash-main">
-        <section className="welcome">
-          <p className="script">Ho ho ho,</p>
-          <h1>Welcome, {name.split(' ')[0]}!</h1>
-          <p className="lead">Start a new gift exchange or join one a friend invited you to.</p>
+        <section className="dhero">
+          <div className="dhero-copy">
+            <h1 className="dname"><span className="script">Welcome,</span>{name}</h1>
+            <p className="lead">Start a new gift exchange, or join one a friend invited you to.</p>
+            {loaded && (
+              <div className="dchips">
+                <span className="chip">{active} active {active === 1 ? 'room' : 'rooms'}</span>
+                {hosted && <span className="chip">Hosting</span>}
+              </div>
+            )}
+          </div>
+          <div className="art" aria-hidden="true"><Art.OpenGift /></div>
         </section>
 
-        {error && <p className="notice error" role="alert">{error}</p>}
+        <Notice>{error}</Notice>
         {needsAddress && (
-          <p className="notice ok" role="status">
+          <Notice kind="ok">
             Add your delivery address to create or join a room. <Link to="/profile"><b>Open profile</b></Link>
-          </p>
+          </Notice>
         )}
-        <section className="actions">
+
+        <section className="dactions">
           {hosted ? (
-            <Link to={'/rooms/' + hosted.id} className="action red">
-              <span className="big">🎄</span>
-              <h2>You're hosting “{hosted.room_name}”</h2>
-              <p>End it from the room page to create a new one.</p>
-            </Link>
+            <Tilt as={Link} to={'/rooms/' + hosted.id} className="dcard red">
+              <div className="art" aria-hidden="true"><Art.WrappedGift /></div>
+              <div className="dcard-body">
+                <h2>You're hosting</h2>
+                <p>{hosted.room_name}</p>
+              </div>
+              <span className="dcta">Open room {ICONS.arrow}</span>
+            </Tilt>
           ) : (
-            <Link to="/create-room" className="action red">
-              <span className="big">🎄</span><h2>Create a room</h2><p>You become the admin and get an invitation link to share.</p>
-            </Link>
+            <Tilt as={Link} to="/create-room" className="dcard red">
+              <div className="art" aria-hidden="true"><Art.WrappedGift /></div>
+              <div className="dcard-body">
+                <h2>Create a room</h2>
+                <p>Become the admin, set the budget and share an invitation link.</p>
+              </div>
+              <span className="dcta">Get started {ICONS.arrow}</span>
+            </Tilt>
           )}
-          <form onSubmit={join} className="action green">
-            <span className="big">🎟️</span><h2>Join a room</h2>
+
+          <Tilt as="form" onSubmit={join} className="dcard green">
+            <div className="art" aria-hidden="true"><Art.Envelope /></div>
+            <div className="dcard-body">
+              <h2>Join a room</h2>
+              <p>Paste the invitation link you received.</p>
+            </div>
             <input aria-label="Invitation link" placeholder="Paste invitation link" value={link} onChange={(e) => setLink(e.target.value)} />
             <button className="btn btn-gold">Join room</button>
-          </form>
+          </Tilt>
         </section>
-
-        <div className="dash-cols">
-          <section className="panel">
-            <h2>My rooms</h2>
-            {rooms.length === 0 ? (
-              <div className="empty"><span>🎁</span><p>No rooms yet. Create one or join with an invitation link.</p></div>
-            ) : (
-              <ul className="room-list">
-                {rooms.map((r) => (
-                  <li key={r.id}>
-                    <Link to={'/rooms/' + r.id}>
-                      <b>{r.room_name}</b>
-                      <small>{r.admin_id === user.id ? 'Admin' : 'Participant'} · {STATUS[r.status]}</small>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-
-          <section className="panel">
-            <h2>My profile</h2>
-            <dl>
-              <dt>Email</dt><dd>{user.email}</dd>
-              <dt>Delivery address</dt><dd>{profile?.address || '—'}</dd>
-              <dt>Wishlist</dt>
-              <dd>{wishlist.length ? <ul>{wishlist.map((w) => <li key={w.id}>{w.item_name}</li>)}</ul> : '—'}</dd>
-            </dl>
-            <Link className="btn btn-ghost" style={{ marginTop: '1rem' }} to="/profile">✏️ Edit profile & wishlist</Link>
-          </section>
-        </div>
       </main>
     </div>
   )

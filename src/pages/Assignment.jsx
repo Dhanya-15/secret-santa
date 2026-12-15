@@ -37,7 +37,7 @@ export default function Assignment() {
           <>
             <p className="script">Your Secret Santa gift is ready</p>
             <button className={'giftbox' + (stage === 'opening' ? ' open' : '')} onClick={open} disabled={stage === 'opening'} aria-label="Open your gift">
-              <span className="lid"><i className="bow">🎀</i></span>
+              <span className="lid"><i className="bow"><svg viewBox="0 0 64 42" aria-hidden="true"><path d="M32 22C22 4 4 6 6 18c2 11 20 6 26 4Z" fill="#D5AD59" /><path d="M32 22c10-18 28-16 26-4-2 11-20 6-26 4Z" fill="#D5AD59" /><circle cx="32" cy="22" r="5" fill="#B8903F" /></svg></i></span>
               <span className="box" />
             </button>
             <p className="meta">Tap the gift to find out who you got</p>
@@ -47,7 +47,7 @@ export default function Assignment() {
         {data && stage === 'open' && (
           <div className="reveal-card">
             <p className="script">You've got someone!</p>
-            <h1>🎁 {data.recipient_name}</h1>
+            <h1>{data.recipient_name}</h1>
             <dl>
               <dt>Delivery address</dt>
               <dd style={{ whiteSpace: 'pre-line' }}>{data.recipient_address}</dd>
@@ -66,7 +66,7 @@ export default function Assignment() {
                 </>
               )}
             </dl>
-            <p className="meta">🤫 Keep it secret. This page is visible only to you.</p>
+            <p className="meta">Keep it secret. This page is visible only to you.</p>
             <Link className="btn btn-ghost" to={'/rooms/' + id}>Back to the room</Link>
           </div>
         )}
