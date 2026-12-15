@@ -18,7 +18,7 @@ function WishRow({ n, item, locked, onSave, onRemove }) {
   const [text, setText] = useState(item.item_name)
   const changed = text.trim() !== item.item_name
   return (
-    <li className="witem">
+    <li className="witem" style={{ '--i': n }}>
       <span className="wnum">{n}</span>
       <input
         aria-label={'Wishlist item ' + n} value={text} maxLength={200} disabled={locked}
@@ -92,10 +92,8 @@ export default function Profile() {
           <div className="pf-cover" aria-hidden="true" />
           <div className="pf-id">
             <div className="avatar" aria-hidden="true">{initials(orig?.name)}</div>
-            <div className="pf-who">
-              <h1>{orig?.name || 'Your profile'}</h1>
-              <p className="pf-mail">{user.email}</p>
-            </div>
+            <h1 className="pf-name">{orig?.name || 'Your profile'}</h1>
+            <p className="pf-mail">{user.email}</p>
             <div className="pf-badges">
               <span className="chip">{ICONS.gift}{itemsLabel(wishes.length)}</span>
               {locked
