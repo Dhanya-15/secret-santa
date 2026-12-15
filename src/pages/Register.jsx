@@ -1,13 +1,16 @@
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { supabase, isConfigured } from '../lib/supabase'
-import { AuthShell, Field, Notice, ICONS } from '../components/AuthShell'
+import { useAuth } from '../AuthContext'
+import { AuthShell, Field, Notice, ICONS, useCardMotion } from '../components/AuthShell'
 
 const emailOk = (v) => /^\S+@\S+\.\S+$/.test(v)
 
 export default function Register() {
   const { state } = useLocation()
-  const [f, setF] = useState({ name: '', email: '', password: '', confirm: '', address: '', wishlist: '' })
+  const { holdRedirect } = useAuth()
+  const { motion, setMotion, leave, goto } = useCardMotion()
+  const [f, setF] = useState({ name: '', email: '', password: '', confirm: '' })
   const [error, setError] = useState('')
   const [info, setInfo] = useState('')
   const [busy, setBusy] = useState(false)
@@ -16,31 +19,37 @@ export default function Register() {
   async function submit(e) {
     e.preventDefault()
     setError(''); setInfo('')
-    const items = f.wishlist.split(/[\n,]/).map((s) => s.trim()).filter(Boolean)
     if (f.name.trim().length < 2) return setError('Enter your full name.')
     if (!emailOk(f.email)) return setError('Enter a valid email address.')
     if (f.password.length < 8) return setError('Password must be at least 8 characters.')
     if (f.password !== f.confirm) return setError('Passwords do not match.')
-    if (f.address.trim().length < 10) return setError('Enter your complete delivery address.')
-    if (!items.length) return setError('Add at least one wishlist item (one per line).')
     if (!isConfigured) return setError('Supabase is not configured. Add your keys to .env and restart.')
 
     setBusy(true)
+    holdRedirect(true)   // keep this page on screen until the exit animation finishes
     const { data, error: err } = await supabase.auth.signUp({
       email: f.email.trim(),
       password: f.password,
-      options: { data: { full_name: f.name.trim(), address: f.address.trim(), wishlist: items } },
+      options: { data: { full_name: f.name.trim() } },
     })
+    if (err) { holdRedirect(false); setBusy(false); return setError(err.message) }
+
+    if (data.session) {            // signed in straight away: 3D exit, then the app moves on
+      await leave()
+      holdRedirect(false)
+      return
+    }
+    holdRedirect(false)            // email confirmation is on: celebrate with a flip
     setBusy(false)
-    if (err) return setError(err.message)
-    // With a session, the route guard sends you onward. Otherwise email confirmation is on.
-    if (!data.session) setInfo('Account created. Check your email and confirm your address, then log in.')
+    setMotion('flip')
+    setInfo('Account created. Check your email and confirm your address, then log in.')
   }
 
   return (
     <AuthShell
       title="Create Your Account"
       subtitle="Join the Secret Santa Celebration!"
+      motion={motion}
       footer={
         <>
           <Notice>{error}</Notice>
@@ -48,7 +57,9 @@ export default function Register() {
           <button className="btn btn-red btn-block" form="register-form" disabled={busy}>
             {ICONS.gift}{busy ? 'Creating...' : 'Create My Account'}
           </button>
-          <p className="alt">Already have an account? <Link to="/login" state={state}>Login</Link></p>
+          <p className="alt">
+            Already have an account? <Link to="/login" state={state} onClick={goto('/login', state)}>Login</Link>
+          </p>
         </>
       }
     >
@@ -57,8 +68,6 @@ export default function Register() {
         <Field label="Email Address" icon="mail" type="email" placeholder="you@example.com" autoComplete="email" value={f.email} onChange={set('email')} />
         <Field label="Password" icon="lock" type="password" placeholder="At least 8 characters" autoComplete="new-password" value={f.password} onChange={set('password')} />
         <Field label="Confirm Password" icon="lock" type="password" placeholder="Repeat your password" autoComplete="new-password" value={f.confirm} onChange={set('confirm')} />
-        <Field label="Delivery Address" icon="home" multiline placeholder="House, street, city, PIN" autoComplete="street-address" value={f.address} onChange={set('address')} />
-        <Field label="Wishlist" icon="gift" multiline rows={3} placeholder="One gift idea per line" value={f.wishlist} onChange={set('wishlist')} />
       </form>
     </AuthShell>
   )

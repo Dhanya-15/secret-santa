@@ -31,6 +31,7 @@ export default function Dashboard() {
   }, [user.id])
 
   const name = profile?.full_name || user.user_metadata?.full_name || 'friend'
+  const needsAddress = profile && (profile.address.trim().length < 10 || profile.address === 'Address not provided')
   const hosted = rooms.find((r) => r.admin_id === user.id && r.status !== 'completed')
 
   const join = (e) => {
@@ -59,7 +60,11 @@ export default function Dashboard() {
         </section>
 
         {error && <p className="notice error" role="alert">{error}</p>}
-
+        {needsAddress && (
+          <p className="notice ok" role="status">
+            Add your delivery address to create or join a room. <Link to="/profile"><b>Open profile</b></Link>
+          </p>
+        )}
         <section className="actions">
           {hosted ? (
             <Link to={'/rooms/' + hosted.id} className="action red">

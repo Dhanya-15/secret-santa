@@ -7,6 +7,7 @@ export const useAuth = () => useContext(AuthCtx)
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [hold, setHold] = useState(false)
 
   useEffect(() => {
     let alive = true
@@ -24,5 +25,5 @@ export function AuthProvider({ children }) {
     return () => { alive = false; data.subscription.unsubscribe() }
   }, [])
 
-  return <AuthCtx.Provider value={{ session, user: session?.user ?? null, loading }}>{children}</AuthCtx.Provider>
+  return <AuthCtx.Provider value={{ session, user: session?.user ?? null, loading, hold, holdRedirect: setHold }}>{children}</AuthCtx.Provider>
 }

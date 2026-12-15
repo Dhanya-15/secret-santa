@@ -493,3 +493,14 @@ html[data-dsm]{font-size:3.9vw}
   .pf .panel{padding:1.2rem}
   .pf-actions .btn{width:100%}
 }
+
+/* ===== 3D motion for Login and Register ===== */
+.acard.leaving{animation:cardOut .65s cubic-bezier(.5,0,.75,0) forwards;pointer-events:none}
+@keyframes cardOut{to{opacity:0;transform:perspective(900px) rotateY(-75deg) translateX(-40px) scale(.9)}}
+.acard.flip{animation:cardFlip .9s cubic-bezier(.2,.8,.2,1)}
+@keyframes cardFlip{from{transform:perspective(900px) rotateY(0)}to{transform:perspective(900px) rotateY(360deg)}}
+.acard .btn:active:not(:disabled){transform:perspective(500px) translateY(2px) rotateX(10deg)}
+
+/* The dashboard arrives with a 3D rise after login */
+.dash-main{transform-origin:50% 0;animation:enter3d .8s cubic-bezier(.2,.8,.2,1) both}
+@keyframes enter3d{from{opacity:0;transform:perspective(1100px) translateY(36px) rotateX(-12deg)}}

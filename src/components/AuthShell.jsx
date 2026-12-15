@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import Snow from './Snow'
 import { CURRENCIES } from '../lib/rooms'
 
@@ -35,7 +35,7 @@ const Bow = () => (
 )
 
 // Fixed full-screen page. Only the card body scrolls; header and footer stay put.
-export function AuthShell({ title, subtitle, children, footer }) {
+export function AuthShell({ title, subtitle, children, footer, motion = '' }) {
   return (
     <main className="auth">
       <div className="auth-bg" aria-hidden="true" />
@@ -56,7 +56,7 @@ export function AuthShell({ title, subtitle, children, footer }) {
         <strong>Magical</strong>
       </div>
 
-      <section className="acard">
+      <section className={'acard ' + motion}>
         <div className="acard-head">
           <Bow />
           <h1>{title}</h1>
@@ -105,3 +105,21 @@ export const CurrencySelect = (props) => (
     </div>
   </div>
 )
+
+// 3D card motion: 'leaving' (exit before navigating) or 'flip' (a full turn)
+export function useCardMotion() {
+  const nav = useNavigate()
+  const [motion, setMotion] = useState('')
+  const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  const wait = (ms) => new Promise((r) => setTimeout(r, reduced() ? 0 : ms))
+  const leave = async () => { setMotion('leaving'); await wait(650) }
+  // Click handler for links that switch between Login and Register
+  const goto = (to, state) => async (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return
+    e.preventDefault()
+    setMotion('leaving')
+    await wait(450)
+    nav(to, { state })
+  }
+  return { motion, setMotion, leave, goto }
+}
