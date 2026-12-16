@@ -25,6 +25,8 @@ Object.assign(ICONS, {
   rooms: svg(<><rect x="3" y="3" width="8" height="8" rx="2" /><rect x="13" y="3" width="8" height="8" rx="2" /><rect x="3" y="13" width="8" height="8" rx="2" /><rect x="13" y="13" width="8" height="8" rx="2" /></>),
   logout: svg(<path d="M9 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M16 8l4 4-4 4M20 12H9" />),
   arrow: svg(<path d="M5 12h14M13 6l6 6-6 6" />),
+  users: svg(<><circle cx="9" cy="8" r="3.5" /><path d="M2 20c0-3.6 3.1-6 7-6s7 2.4 7 6" /><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.2c2.4.7 4 2.5 4 5.8" /></>),
+  send: svg(<path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7Z" />),
 })
 
 const Bow = () => (

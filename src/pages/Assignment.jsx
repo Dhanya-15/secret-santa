@@ -2,26 +2,32 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { getAssignment, money } from '../lib/rooms'
 import { fireConfetti } from '../lib/confetti'
+import { flySanta } from '../lib/santa'
 import Shell from '../components/Shell'
+import Real3D from '../components/Real3D'
+import * as Art from '../components/Art3D'
 import { Notice } from '../components/AuthShell'
 
 export default function Assignment() {
   const { id } = useParams()
   const [data, setData] = useState(undefined)      // undefined = loading, null = none
   const [error, setError] = useState('')
-  const [stage, setStage] = useState('wrapped')    // wrapped → opening → open
+  const [stage, setStage] = useState('wrapped')    // wrapped, opening, open
 
   useEffect(() => {
     getAssignment(id).then(setData).catch((e) => { setError(e.message); setData(null) })
   }, [id])
 
   function open() {
-    setStage('opening')
-    setTimeout(() => { setStage('open'); fireConfetti(2200) }, 900)
+    if (stage !== 'wrapped') return
+    setStage('opening')                                  // the 3D lid lifts off and sparkles burst out
+    setTimeout(() => { fireConfetti(2600); flySanta() }, 700)
+    setTimeout(() => setStage('open'), 2400)
   }
 
   return (
     <Shell>
+      <Art.Defs />
       <section className="panel reveal">
         {data === undefined && <div className="spin" role="status" aria-label="Loading" />}
 
@@ -36,11 +42,10 @@ export default function Assignment() {
         {data && stage !== 'open' && (
           <>
             <p className="script">Your Secret Santa gift is ready</p>
-            <button className={'giftbox' + (stage === 'opening' ? ' open' : '')} onClick={open} disabled={stage === 'opening'} aria-label="Open your gift">
-              <span className="lid"><i className="bow"><svg viewBox="0 0 64 42" aria-hidden="true"><path d="M32 22C22 4 4 6 6 18c2 11 20 6 26 4Z" fill="#D5AD59" /><path d="M32 22c10-18 28-16 26-4-2 11-20 6-26 4Z" fill="#D5AD59" /><circle cx="32" cy="22" r="5" fill="#B8903F" /></svg></i></span>
-              <span className="box" />
+            <button className="gl3d-btn" onClick={open} disabled={stage === 'opening'} aria-label="Open your gift">
+              <Real3D variant="reveal" opened={stage === 'opening'} />
             </button>
-            <p className="meta">Tap the gift to find out who you got</p>
+            <p className="meta">{stage === 'opening' ? 'Opening...' : 'Tap the gift to find out who you got'}</p>
           </>
         )}
 
@@ -58,7 +63,7 @@ export default function Assignment() {
                   : 'They did not add any items. Surprise them!'}
               </dd>
               <dt>Gift budget</dt>
-              <dd>{money(data.min_budget, data.currency)} – {money(data.max_budget, data.currency)}</dd>
+              <dd>{money(data.min_budget, data.currency)} - {money(data.max_budget, data.currency)}</dd>
               {data.exchange_date && (
                 <>
                   <dt>Exchange date</dt>
@@ -67,7 +72,10 @@ export default function Assignment() {
               )}
             </dl>
             <p className="meta">Keep it secret. This page is visible only to you.</p>
-            <Link className="btn btn-ghost" to={'/rooms/' + id}>Back to the room</Link>
+            <div className="reveal-actions">
+              <Link className="btn btn-red" to={'/messages/' + id}>Send an anonymous message</Link>
+              <Link className="btn btn-ghost" to={'/rooms/' + id}>Back to the room</Link>
+            </div>
           </div>
         )}
       </section>

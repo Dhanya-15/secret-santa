@@ -1,32 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../AuthContext'
+import { usePoll } from '../lib/live'
 import Snow from '../components/Snow'
+import Tilt from '../components/Tilt'
 import * as Art from '../components/Art3D'
 import { ICONS, Notice } from '../components/AuthShell'
-
-// Card that tilts toward the pointer (mouse and pen only, never on touch or reduced motion)
-function Tilt({ as: Tag = 'div', className = '', children, ...rest }) {
-  const ref = useRef(null)
-  const move = (e) => {
-    if (e.pointerType === 'touch' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const r = ref.current.getBoundingClientRect()
-    const x = (e.clientX - r.left) / r.width - 0.5
-    const y = (e.clientY - r.top) / r.height - 0.5
-    ref.current.style.setProperty('--ry', x * 10 + 'deg')
-    ref.current.style.setProperty('--rx', -y * 10 + 'deg')
-  }
-  const leave = () => {
-    ref.current?.style.setProperty('--rx', '0deg')
-    ref.current?.style.setProperty('--ry', '0deg')
-  }
-  return (
-    <Tag ref={ref} className={'tilt ' + className} onPointerMove={move} onPointerLeave={leave} {...rest}>
-      {children}
-    </Tag>
-  )
-}
 
 function UserMenu({ onLogout }) {
   const [open, setOpen] = useState(false)
@@ -67,20 +47,18 @@ export default function Dashboard() {
   const [loaded, setLoaded] = useState(false)
   const [error, setError] = useState('')
 
-  useEffect(() => {
-    let live = true
-    ;(async () => {
-      const [p, r] = await Promise.all([
-        supabase.from('profiles').select('full_name,address').eq('id', user.id).maybeSingle(),
-        supabase.from('rooms').select('id,room_name,status,admin_id').order('created_at', { ascending: false }),
-      ])
-      if (!live) return
-      if (p.error || r.error) setError('Could not load your data. Please refresh.')
-      else { setProfile(p.data); setRooms(r.data) }
-      setLoaded(true)
-    })()
-    return () => { live = false }
+  const load = useCallback(async () => {
+    const [p, r] = await Promise.all([
+      supabase.from('profiles').select('full_name,address').eq('id', user.id).maybeSingle(),
+      supabase.from('rooms').select('id,room_name,status,admin_id').order('created_at', { ascending: false }),
+    ])
+    if (p.error || r.error) setError('Could not load your data. Please refresh.')
+    else { setProfile(p.data); setRooms(r.data); setError('') }
+    setLoaded(true)
   }, [user.id])
+
+  useEffect(() => { load() }, [load])
+  usePoll(load, 15000)          // refreshes every 15 seconds and when you return to the tab
 
   const name = profile?.full_name || user.user_metadata?.full_name || 'Friend'
   const hosted = rooms.find((r) => r.admin_id === user.id && r.status !== 'completed')

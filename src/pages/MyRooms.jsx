@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../AuthContext'
+import { usePoll } from '../lib/live'
 import { STATUS, money } from '../lib/rooms'
 import Shell from '../components/Shell'
 import { ICONS, Notice } from '../components/AuthShell'
@@ -11,12 +12,15 @@ export default function MyRooms() {
   const [rooms, setRooms] = useState(null)
   const [error, setError] = useState('')
 
-  useEffect(() => {
-    supabase.from('rooms')
-      .select('id,room_name,status,admin_id,currency,minimum_budget,maximum_budget')
-      .order('created_at', { ascending: false })
-      .then(({ data, error: err }) => (err ? setError('Could not load your rooms. Please refresh.') : setRooms(data)))
-  }, [])
+  const load = useCallback(() => supabase.from('rooms')
+    .select('id,room_name,status,admin_id,currency,minimum_budget,maximum_budget')
+    .order('created_at', { ascending: false })
+    .then(({ data, error: err }) => (
+      err ? setError('Could not load your rooms. Please refresh.') : (setRooms(data), setError(''))
+    )), [])
+
+  useEffect(() => { load() }, [load])
+  usePoll(load, 15000)          // refreshes every 15 seconds and when you return to the tab
 
   return (
     <Shell>

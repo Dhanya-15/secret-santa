@@ -3,12 +3,17 @@ import { Link } from 'react-router-dom'
 import Snow from '../components/Snow'
 import * as Art from '../components/Art3D'
 import { ICONS } from '../components/AuthShell'
+import Real3D from '../components/Real3D'
+
+// Each step shows a real 3D scene (the flat illustration appears only if WebGL is unavailable)
+const S = (variant) => function Step3D() { return <Real3D variant={variant} /> }
+const Open = S('open'), Mail = S('envelope'), Surprise = S('surprise'), Wrapped = S('wrapped')
 
 const steps = [
-  [Art.OpenGift, 'Create a Room', 'Start your Secret Santa celebration'],
-  [Art.Envelope, 'Invite Friends', 'Share the magic with loved ones'],
-  [Art.Surprise, 'Get Your Assignment', "Discover who's your Secret Santa"],
-  [Art.WrappedGift, 'Spread the Joy', 'Give a thoughtful gift!'],
+  [Open, 'Create a Room', 'Start your Secret Santa celebration'],
+  [Mail, 'Invite Friends', 'Share the magic with loved ones'],
+  [Surprise, 'Get Your Assignment', "Discover who's your Secret Santa"],
+  [Wrapped, 'Spread the Joy', 'Give a thoughtful gift!'],
 ]
 
 // Adds the "in" class once, when the section scrolls into view

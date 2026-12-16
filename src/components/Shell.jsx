@@ -8,13 +8,23 @@ const Back = () => (
   </svg>
 )
 
-export default function Shell({ children, wide }) {
+export default function Shell({ children, wide, back }) {
+  const logo = <Link to="/dashboard" className="logo"><span className="logo-gift">{ICONS.gift}</span>Secret Santa</Link>
   return (
     <div className={'page' + (wide ? ' page-wide' : '')}>
       <Snow count={20} />
       <header className="nav">
-        <Link to="/dashboard" className="logo"><span className="logo-gift">{ICONS.gift}</span>Secret Santa</Link>
-        <Link className="btn btn-outline back" to="/dashboard"><Back />Dashboard</Link>
+        {back ? (
+          <>
+            <Link className="btn btn-outline back" to={back.to}><Back />{back.label}</Link>
+            {logo}
+          </>
+        ) : (
+          <>
+            {logo}
+            <Link className="btn btn-outline back" to="/dashboard"><Back />Dashboard</Link>
+          </>
+        )}
       </header>
       <main className={'page-main' + (wide ? ' wide' : '')}>{children}</main>
     </div>
