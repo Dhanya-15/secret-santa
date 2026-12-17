@@ -1,42 +1,14 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../AuthContext'
 import { usePoll } from '../lib/live'
 import Snow from '../components/Snow'
 import Tilt from '../components/Tilt'
+import UserMenu from '../components/UserMenu'
+import Real3D from '../components/Real3D'
 import * as Art from '../components/Art3D'
 import { ICONS, Notice } from '../components/AuthShell'
-
-function UserMenu({ onLogout }) {
-  const [open, setOpen] = useState(false)
-  const ref = useRef(null)
-
-  useEffect(() => {
-    if (!open) return
-    const away = (e) => { if (!ref.current?.contains(e.target)) setOpen(false) }
-    const esc = (e) => { if (e.key === 'Escape') setOpen(false) }
-    document.addEventListener('pointerdown', away)
-    document.addEventListener('keydown', esc)
-    return () => { document.removeEventListener('pointerdown', away); document.removeEventListener('keydown', esc) }
-  }, [open])
-
-  return (
-    <div className="umenu" ref={ref}>
-      <button className={'uavatar' + (open ? ' open' : '')} onClick={() => setOpen(!open)}
-        aria-haspopup="menu" aria-expanded={open} aria-label="Account menu">
-        {ICONS.user}
-      </button>
-      {open && (
-        <div className="umenu-pop" role="menu">
-          <Link role="menuitem" to="/profile" onClick={() => setOpen(false)}>{ICONS.user}My profile</Link>
-          <Link role="menuitem" to="/my-rooms" onClick={() => setOpen(false)}>{ICONS.rooms}My rooms</Link>
-          <button role="menuitem" className="danger" onClick={onLogout}>{ICONS.logout}Log out</button>
-        </div>
-      )}
-    </div>
-  )
-}
 
 export default function Dashboard() {
   const { user } = useAuth()
@@ -52,13 +24,14 @@ export default function Dashboard() {
       supabase.from('profiles').select('full_name,address').eq('id', user.id).maybeSingle(),
       supabase.from('rooms').select('id,room_name,status,admin_id').order('created_at', { ascending: false }),
     ])
-    if (p.error || r.error) setError('Could not load your data. Please refresh.')
-    else { setProfile(p.data); setRooms(r.data); setError('') }
+    const err = p.error || r.error
+    if (!err) { setProfile(p.data); setRooms(r.data); setError('') }
+    else if (!/fetch|network/i.test(err.message || '')) setError('Could not load your data. Please refresh.')   // a dropped connection just retries
     setLoaded(true)
   }, [user.id])
 
   useEffect(() => { load() }, [load])
-  usePoll(load, 15000)          // refreshes every 15 seconds and when you return to the tab
+  usePoll(load, 15000)
 
   const name = profile?.full_name || user.user_metadata?.full_name || 'Friend'
   const hosted = rooms.find((r) => r.admin_id === user.id && r.status !== 'completed')
@@ -70,7 +43,6 @@ export default function Dashboard() {
     const token = link.trim().split('/').filter(Boolean).pop()
     if (token) nav('/room/' + token)
   }
-  const logout = async () => { await supabase.auth.signOut(); nav('/') }
 
   return (
     <div className="dash">
@@ -78,7 +50,7 @@ export default function Dashboard() {
       <Snow count={22} />
       <header className="nav">
         <Link to="/dashboard" className="logo"><span className="logo-gift">{ICONS.gift}</span>Secret Santa</Link>
-        <UserMenu onLogout={logout} />
+        <UserMenu />
       </header>
 
       <main className="dash-main">
@@ -105,33 +77,42 @@ export default function Dashboard() {
 
         <section className="dactions">
           {hosted ? (
-            <Tilt as={Link} to={'/rooms/' + hosted.id} className="dcard red">
-              <div className="art" aria-hidden="true"><Art.WrappedGift /></div>
-              <div className="dcard-body">
+            <Tilt as={Link} to={'/rooms/' + hosted.id} className="hcard red">
+              <div className="hc-glow" aria-hidden="true" />
+              <div className="hc-art" aria-hidden="true"><Real3D variant="wrapped" /></div>
+              <div className="hc-body">
+                <span className="chip">Hosting</span>
                 <h2>You're hosting</h2>
-                <p>{hosted.room_name}</p>
+                <p className="hc-name">{hosted.room_name}</p>
               </div>
-              <span className="dcta">Open room {ICONS.arrow}</span>
+              <span className="hc-cta">Open room {ICONS.arrow}</span>
             </Tilt>
           ) : (
-            <Tilt as={Link} to="/create-room" className="dcard red">
-              <div className="art" aria-hidden="true"><Art.WrappedGift /></div>
-              <div className="dcard-body">
+            <Tilt as={Link} to="/create-room" className="hcard red">
+              <div className="hc-glow" aria-hidden="true" />
+              <div className="hc-art" aria-hidden="true"><Real3D variant="wrapped" /></div>
+              <div className="hc-body">
+                <span className="chip">New</span>
                 <h2>Create a room</h2>
-                <p>Become the admin, set the budget and share an invitation link.</p>
+                <p>Become the host, set the budget and share an invitation link.</p>
               </div>
-              <span className="dcta">Get started {ICONS.arrow}</span>
+              <span className="hc-cta">Get started {ICONS.arrow}</span>
             </Tilt>
           )}
 
-          <Tilt as="form" onSubmit={join} className="dcard green">
-            <div className="art" aria-hidden="true"><Art.Envelope /></div>
-            <div className="dcard-body">
+          <Tilt as="form" onSubmit={join} className="hcard green">
+            <div className="hc-glow" aria-hidden="true" />
+            <div className="hc-art" aria-hidden="true"><Real3D variant="envelope" /></div>
+            <div className="hc-body">
+              <span className="chip">Invitation</span>
               <h2>Join a room</h2>
-              <p>Paste the invitation link you received.</p>
+              <p>Paste the link a friend shared with you.</p>
             </div>
-            <input aria-label="Invitation link" placeholder="Paste invitation link" value={link} onChange={(e) => setLink(e.target.value)} />
-            <button className="btn btn-gold">Join room</button>
+            <div className="joinbar">
+              <span className="ico" aria-hidden="true">{ICONS.link}</span>
+              <input aria-label="Invitation link" placeholder="Paste invitation link" value={link} onChange={(e) => setLink(e.target.value)} />
+              <button className="btn btn-gold">Join</button>
+            </div>
           </Tilt>
         </section>
       </main>

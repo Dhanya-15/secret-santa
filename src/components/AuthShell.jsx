@@ -27,6 +27,8 @@ Object.assign(ICONS, {
   arrow: svg(<path d="M5 12h14M13 6l6 6-6 6" />),
   users: svg(<><circle cx="9" cy="8" r="3.5" /><path d="M2 20c0-3.6 3.1-6 7-6s7 2.4 7 6" /><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.2c2.4.7 4 2.5 4 5.8" /></>),
   send: svg(<path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7Z" />),
+  exit: svg(<><path d="M13 4h3a2 2 0 0 1 2 2v14" /><path d="M2 20h3M13 20h9M10 12v.01" /><path d="M13 4.56v16.16a1 1 0 0 1-1.24.97L5 20V5.56a2 2 0 0 1 1.5-1.94l4-1A2 2 0 0 1 13 4.56Z" /></>),
+  link: svg(<><path d="M10 13a5 5 0 0 0 7.1 0l3-3a5 5 0 0 0-7.1-7.1l-1.7 1.7" /><path d="M14 11a5 5 0 0 0-7.1 0l-3 3A5 5 0 0 0 11 21.1l1.7-1.7" /></>),
 })
 
 const Bow = () => (
@@ -104,16 +106,20 @@ export function Field({ icon, type = 'text', multiline, label, ...rest }) {
 export const Notice = ({ kind = 'error', children }) =>
   children ? <p className={'notice ' + kind} role={kind === 'error' ? 'alert' : 'status'}>{children}</p> : null
 
-export const CurrencySelect = (props) => (
-  <div className="fgroup">
-    <div className="field">
-      <span className="ico" aria-hidden="true">{ICONS.coin}</span>
-      <select aria-label="Currency" {...props}>
-        {CURRENCIES.map(([code, label]) => <option key={code} value={code}>{label}</option>)}
-      </select>
+export const CurrencySelect = ({ label, ...props }) => {
+  const id = useId()
+  return (
+    <div className="fgroup">
+      {label && <label className="lbl" htmlFor={id}>{label}</label>}
+      <div className="field">
+        <span className="ico" aria-hidden="true">{ICONS.coin}</span>
+        <select id={id} aria-label={label || 'Currency'} {...props}>
+          {CURRENCIES.map(([code, text]) => <option key={code} value={code}>{text}</option>)}
+        </select>
+      </div>
     </div>
-  </div>
-)
+  )
+}
 
 // 3D card motion: 'leaving' (exit before navigating) or 'flip' (a full turn)
 export function useCardMotion() {

@@ -12,6 +12,8 @@ const TABS = {
   receiving: { label: 'My Secret Santa', other: 'Your Secret Santa', hint: 'Reply freely. Your Secret Santa never sees your name here, and you never see theirs.' },
   giving: { label: 'My recipient', other: 'Your recipient', hint: 'You are their Secret Santa. They only ever see "Your Secret Santa", never your name.' },
 }
+const QUICK = ['Hello!', 'What do you like?', 'Thank you!']
+const NETWORK = /failed to fetch|network|load failed|timed out/i
 const dayLabel = (d) => {
   const x = new Date(d)
   return x.toDateString() === new Date().toDateString() ? 'Today' : x.toLocaleDateString('en-IN', { dateStyle: 'medium' })
@@ -37,7 +39,7 @@ export default function Messages() {
       setMsgs(m)
       if (u[tab] > 0 && !document.hidden) { await api.markRead(id, tab); u[tab] = 0 }
       setUnread(u); setError('')
-    } catch (e) { setError(e.message) }
+    } catch (e) { if (!NETWORK.test(e.message || '')) setError(e.message) }   // a dropped connection just retries
     finally { setLoaded(true) }
   }, [id, tab])
 
@@ -92,7 +94,12 @@ export default function Messages() {
         <p className="chat-hint">{TABS[tab].hint}</p>
 
         <div className="chat-thread" aria-live="polite">
-          {loaded && !msgs.length && <p className="chat-empty">No messages yet. Say hello!</p>}
+          {loaded && !msgs.length && (
+            <div className="chat-empty">
+              <span className="chat-empty-ico">{ICONS.send}</span>
+              <p>No messages yet. Say hello!</p>
+            </div>
+          )}
           {msgs.map((m, i) => (
             <Fragment key={m.msg_id}>
               {(i === 0 || dayLabel(m.created_at) !== dayLabel(msgs[i - 1].created_at)) && <span className="day">{dayLabel(m.created_at)}</span>}
@@ -106,6 +113,11 @@ export default function Messages() {
         </div>
 
         <Notice>{error}</Notice>
+        {!text && (
+          <div className="quick">
+            {QUICK.map((q) => <button type="button" key={q} onClick={() => setText(q)}>{q}</button>)}
+          </div>
+        )}
         <form className="composer2" onSubmit={send}>
           <textarea
             rows={1} maxLength={1000} aria-label="Your message" placeholder="Write a message"

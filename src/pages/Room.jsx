@@ -15,8 +15,10 @@ import Real3D from '../components/Real3D'
 import * as Art from '../components/Art3D'
 import { Field, CurrencySelect, Notice, ICONS } from '../components/AuthShell'
 
+const SHORT = { waiting: 'Waiting', started: 'In play', completed: 'Ended' }
+const NETWORK = /failed to fetch|network|load failed|timed out/i
 const initials = (n = '') => n.split(' ').filter(Boolean).slice(0, 2).map((s) => s[0].toUpperCase()).join('') || '?'
-const fmtDate = (d) => new Date(d + 'T00:00').toLocaleDateString('en-IN', { dateStyle: 'long' })
+const fmtDate = (d) => new Date(d + 'T00:00').toLocaleDateString('en-IN', { dateStyle: 'medium' })
 
 function BudgetForm({ room }) {
   const [f, setF] = useState({
@@ -39,15 +41,15 @@ function BudgetForm({ room }) {
   }
 
   return (
-    <form onSubmit={save} noValidate>
-      <CurrencySelect value={f.currency} onChange={set('currency')} />
+    <form className="form3d" onSubmit={save} noValidate>
+      <CurrencySelect label="Currency" value={f.currency} onChange={set('currency')} />
       <div className="row">
-        <Field icon={sym} type="number" min="0" placeholder={`Minimum budget (${sym})`} value={f.min} onChange={set('min')} />
-        <Field icon={sym} type="number" min="0" placeholder={`Maximum budget (${sym})`} value={f.max} onChange={set('max')} />
+        <Field label="Minimum budget" icon={sym} type="number" min="0" inputMode="numeric" placeholder="0" value={f.min} onChange={set('min')} />
+        <Field label="Maximum budget" icon={sym} type="number" min="0" inputMode="numeric" placeholder="0" value={f.max} onChange={set('max')} />
       </div>
-      <Field icon="calendar" type="date" placeholder="Gift exchange date" value={f.date} onChange={set('date')} />
+      <Field label="Gift exchange date" icon="calendar" type="date" value={f.date} onChange={set('date')} />
       <Notice kind={msg.kind}>{msg.text}</Notice>
-      <button className="btn btn-gold">Save settings</button>
+      <button className="btn btn-gold btn-3d btn-block">Save settings</button>
     </form>
   )
 }
@@ -62,6 +64,7 @@ export default function Room() {
   const [members, setMembers] = useState([])
   const [token, setToken] = useState(() => savedToken(id))
   const [error, setError] = useState('')
+  const [offline, setOffline] = useState(false)
   const [copied, setCopied] = useState(false)
   const [toast, setToast] = useState('')
   const [confirming, setConfirming] = useState(false)
@@ -71,8 +74,11 @@ export default function Room() {
   const [ending, setEnding] = useState(false)
   const seen = useRef(null)
   const prevStatus = useRef(null)
+  const retryTimer = useRef(0)
+  const tries = useRef(0)
 
   const load = useCallback(async () => {
+    clearTimeout(retryTimer.current)
     try {
       const [r, m] = await Promise.all([getRoom(id), getMembers(id)])
       if (!r) return setError('Room not found, or you are not a member.')
@@ -91,11 +97,16 @@ export default function Room() {
         if (fresh.length) setToast(fresh[0].member_name + ' joined the room')
       }
       seen.current = new Set(m.map((x) => x.member_id))
-      setRoom(r); setMembers(m); setError('')
-    } catch (e) { setError(e.message) }
+      setRoom(r); setMembers(m); setError(''); setOffline(false); tries.current = 0
+    } catch (e) {
+      if (NETWORK.test(e.message || '')) {            // dropped connection: keep what is on screen and retry quietly
+        setOffline(true)
+        retryTimer.current = setTimeout(() => load(), Math.min(2000 * 2 ** tries.current++, 10000))
+      } else setError(e.message)
+    }
   }, [id, nav])
 
-  useEffect(() => { load() }, [load])
+  useEffect(() => { load(); return () => clearTimeout(retryTimer.current) }, [load])
   const live = useLive(id, load)          // instant pushes, with polling as a safety net
 
   useEffect(() => {
@@ -148,11 +159,14 @@ export default function Room() {
           <section className="rhero">
             <div className="rhero-copy">
               <div className="rbadges">
-                <span className="chip">{STATUS[room.status]}</span>
-                <span className={'chip live' + (live ? ' on' : '')}>{live ? 'Live' : 'Connecting'}</span>
+                <span className="chip">{SHORT[room.status]}</span>
+                <span className={'chip live' + (offline ? ' off' : live ? ' on' : '')}>{offline ? 'Reconnecting' : live ? 'Live' : 'Connecting'}</span>
               </div>
               <h1>{room.room_name}</h1>
-              <p className="meta">Hosted by {admin?.member_name ?? '...'} · Room {room.id.slice(0, 8)}</p>
+              <dl className="rmeta">
+                <div><dt>Hosted by</dt><dd>{admin?.member_name ?? '...'}</dd></div>
+                <div><dt>Room</dt><dd>{room.id.slice(0, 8)}</dd></div>
+              </dl>
               <Link className="btn btn-outline btn-sm" to="/profile">Edit my wishlist</Link>
             </div>
             {wide && <div className="art" aria-hidden="true"><Real3D variant="wrapped" /></div>}
@@ -160,14 +174,15 @@ export default function Room() {
 
           <section className="rstats">
             {[
-              [ICONS.users, 'Participants', String(members.length)],
-              [ICONS.coin, 'Gift budget', `${money(room.minimum_budget, room.currency)} - ${money(room.maximum_budget, room.currency)}`],
-              [ICONS.calendar, 'Exchange date', room.exchange_date ? fmtDate(room.exchange_date) : 'Not set'],
-              [ICONS.gift, 'Status', STATUS[room.status]],
-            ].map(([ic, label, val]) => (
+              [ICONS.users, 'People', String(members.length), false],
+              [ICONS.coin, 'Budget', `${money(room.minimum_budget, room.currency)} - ${money(room.maximum_budget, room.currency)}`, true],
+              [ICONS.calendar, 'Date', room.exchange_date ? fmtDate(room.exchange_date) : 'Not set', true],
+              [ICONS.gift, 'Status', SHORT[room.status], false],
+            ].map(([ic, label, val, small]) => (
               <Tilt key={label} className="rstat">
-                <span className="sec-ico">{ic}</span>
-                <div><small>{label}</small><b>{val}</b></div>
+                <span className="rstat-ico">{ic}</span>
+                <small>{label}</small>
+                <b className={small ? 'sm' : ''}>{val}</b>
               </Tilt>
             ))}
           </section>
@@ -244,7 +259,7 @@ export default function Room() {
                     <p className="sec-sub">
                       {members.length} participant{members.length === 1 ? '' : 's'} joined. Starting locks the room and everyone's wishlists, and it cannot be undone.
                     </p>
-                    <button className="btn btn-red btn-block" disabled={members.length < 2} onClick={() => setConfirming(true)}>Start the game</button>
+                    <button className="btn btn-red btn-3d btn-block" disabled={members.length < 2} onClick={() => setConfirming(true)}>Start the game</button>
                     {members.length < 2 && <p className="meta" style={{ marginTop: '.6rem' }}>You need at least 2 participants to start.</p>}
                   </section>
                 </>
@@ -252,7 +267,7 @@ export default function Room() {
 
               {isAdmin && room.status !== 'completed' && (
                 <section className="panel">
-                  <div className="sec-head"><span className="sec-ico">{ICONS.logout}</span><h2>End this game</h2></div>
+                  <div className="sec-head"><span className="sec-ico">{ICONS.exit}</span><h2>End this game</h2></div>
                   <p className="sec-sub">
                     {waiting ? 'Close this room without playing.' : 'Mark the exchange as finished once the gifts have been given.'} Ending it lets you create a new room.
                   </p>

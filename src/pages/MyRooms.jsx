@@ -16,7 +16,9 @@ export default function MyRooms() {
     .select('id,room_name,status,admin_id,currency,minimum_budget,maximum_budget')
     .order('created_at', { ascending: false })
     .then(({ data, error: err }) => (
-      err ? setError('Could not load your rooms. Please refresh.') : (setRooms(data), setError(''))
+      err
+        ? (!/fetch|network/i.test(err.message || '') && setError('Could not load your rooms. Please refresh.'))
+        : (setRooms(data), setError(''))
     )), [])
 
   useEffect(() => { load() }, [load])

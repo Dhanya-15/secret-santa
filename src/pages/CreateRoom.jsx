@@ -1,11 +1,15 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { createRoom, symbolOf } from '../lib/rooms'
+import { useMedia } from '../lib/live'
 import Shell from '../components/Shell'
+import Real3D from '../components/Real3D'
+import * as Art from '../components/Art3D'
 import { Field, CurrencySelect, Notice } from '../components/AuthShell'
 
 export default function CreateRoom() {
   const nav = useNavigate()
+  const wide = useMedia('(min-width: 861px)')
   const [f, setF] = useState({ name: '', currency: 'INR', min: '500', max: '1000', date: '' })
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -29,22 +33,30 @@ export default function CreateRoom() {
   }
 
   return (
-    <Shell>
-      <section className="panel">
-        <h1>Create a room</h1>
-        <p className="meta">You'll be the administrator. You get an invitation link to share after this step.</p>
-        <form onSubmit={submit} noValidate>
-          <Field icon="gift" placeholder="Group name (e.g. Office Secret Santa)" value={f.name} onChange={set('name')} />
-          <CurrencySelect value={f.currency} onChange={set('currency')} />
-          <div className="row">
-            <Field icon={sym} type="number" min="0" placeholder={`Minimum budget (${sym})`} value={f.min} onChange={set('min')} />
-            <Field icon={sym} type="number" min="0" placeholder={`Maximum budget (${sym})`} value={f.max} onChange={set('max')} />
-          </div>
-          <Field icon="calender" type="date" placeholder="Gift exchange date (optional)" value={f.date} onChange={set('date')} />
-          <Notice>{error}</Notice>
-          <button className="btn btn-red btn-block" disabled={busy}>{busy ? 'Creating…' : 'Create Room'}</button>
-        </form>
-      </section>
+    <Shell wide>
+      <Art.Defs />
+      <div className="cr">
+        <aside className="cr-side">
+          <p className="script">Start a celebration</p>
+          <h1>Create a room</h1>
+          <p className="meta">You become the host. After this step you get a private link to invite your friends.</p>
+          {wide && <div className="art" aria-hidden="true"><Real3D variant="open" /></div>}
+        </aside>
+
+        <section className="panel cr-form">
+          <form className="form3d" onSubmit={submit} noValidate>
+            <Field label="Group name" icon="gift" placeholder="e.g. Office Secret Santa" value={f.name} onChange={set('name')} />
+            <CurrencySelect label="Currency" value={f.currency} onChange={set('currency')} />
+            <div className="row">
+              <Field label="Minimum budget" icon={sym} type="number" min="0" inputMode="numeric" placeholder="0" value={f.min} onChange={set('min')} />
+              <Field label="Maximum budget" icon={sym} type="number" min="0" inputMode="numeric" placeholder="0" value={f.max} onChange={set('max')} />
+            </div>
+            <Field label="Gift exchange date (optional)" icon="calendar" type="date" value={f.date} onChange={set('date')} />
+            <Notice>{error}</Notice>
+            <button className="btn btn-red btn-3d btn-block" disabled={busy}>{busy ? 'Creating...' : 'Create Room'}</button>
+          </form>
+        </section>
+      </div>
     </Shell>
   )
 }

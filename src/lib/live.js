@@ -15,7 +15,7 @@ export function useLive(roomId, onChange) {
       pending = setTimeout(() => { if (alive) cb.current() }, 120)   // merge bursts of events
     }
     const connected = () => bcOk || pgOk
-    const loop = () => { clearTimeout(timer); timer = setTimeout(() => { fire(); loop() }, connected() ? 20000 : 4000) }
+    const loop = () => { clearTimeout(timer); timer = setTimeout(() => { fire(); loop() }, connected() ? 8000 : 4000) }
     const update = () => { setLive(connected()); loop() }
 
     const pg = supabase.channel('pg:' + roomId)
