@@ -98,7 +98,7 @@ export default function Profile() {
               <span className="chip">{ICONS.gift}{itemsLabel(wishes.length)}</span>
               {locked
                 ? <span className="chip lock">{ICONS.lock}Wishlist locked</span>
-                : <span className="chip ok">Open to edit</span>}
+                : <span className="chip ok">Tap to edit</span>}
             </div>
           </div>
         </section>
