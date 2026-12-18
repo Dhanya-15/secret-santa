@@ -245,9 +245,7 @@ export default function Room() {
               {isAdmin && waiting && (
                 <section className="panel o-start">
                   <div className="sec-head"><span className="sec-ico">{ICONS.gift}</span><h2>Ready to draw names?</h2></div>
-                  <p className="sec-sub">
-                    {members.length} participant{members.length === 1 ? '' : 's'} joined. Starting locks the room and everyone's wishlists, and it cannot be undone.
-                  </p>
+                  <p>Starting locks the room and everyone's wishlists, and it cannot be undone.</p>
                   <button className="btn btn-red btn-3d btn-block" disabled={members.length < 2} onClick={() => setConfirming(true)}>Start the game</button>
                   {members.length < 2 && <p className="meta" style={{ marginTop: '.6rem' }}>You need at least 2 participants to start.</p>}
                 </section>

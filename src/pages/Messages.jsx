@@ -79,7 +79,7 @@ export default function Messages() {
         <div>
           <p className="eyebrow">Whisper a little magic</p>
           <h1>Anonymous messages</h1>
-          <span className={'gstate ' + (over ? 'over' : 'live')} role="status"><i aria-hidden="true" />{over ? 'Game ended' : 'Active'}</span>
+          <span className={'gstate ' + (over ? 'over' : 'live')} role="status"><i aria-hidden="true" />{over ? 'Chat Closed' : 'Live'}</span>
           <p className="meta">Only you and your match can read this chat. Names are never shown.</p>
         </div>
         {wide && <div className="art" aria-hidden="true"><Real3D variant="envelope" /></div>}
