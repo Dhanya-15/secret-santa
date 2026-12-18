@@ -6,6 +6,9 @@ import Shell from '../components/Shell'
 import Real3D from '../components/Real3D'
 import * as Art from '../components/Art3D'
 import { Field, CurrencySelect, Notice } from '../components/AuthShell'
+import ExchangeDateInfo from '../components/ExchangeDateInfo'
+
+const todayStr = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') }
 
 export default function CreateRoom() {
   const nav = useNavigate()
@@ -23,6 +26,8 @@ export default function CreateRoom() {
     if (f.name.trim().length < 2) return setError('Give your group a name (at least 2 characters).')
     if (!(min >= 0) || !(max >= 0)) return setError('Enter a valid budget.')
     if (min > max) return setError('Minimum budget cannot be more than the maximum.')
+    if (!f.date) return setError('Choose the gift exchange date. It is required.')
+    if (f.date < todayStr()) return setError('The exchange date cannot be in the past.')
     setBusy(true)
     try {
       nav('/rooms/' + (await createRoom({ name: f.name.trim(), min, max, date: f.date, currency: f.currency })))
@@ -51,7 +56,7 @@ export default function CreateRoom() {
               <Field label="Minimum budget" icon={sym} type="number" min="0" inputMode="numeric" placeholder="0" value={f.min} onChange={set('min')} />
               <Field label="Maximum budget" icon={sym} type="number" min="0" inputMode="numeric" placeholder="0" value={f.max} onChange={set('max')} />
             </div>
-            <Field label="Gift exchange date (optional)" icon="calendar" type="date" value={f.date} onChange={set('date')} />
+            <Field label="Gift exchange date" req labelExtra={<ExchangeDateInfo />} icon="calendar" type="date" min={todayStr()} value={f.date} onChange={set('date')} />
             <Notice>{error}</Notice>
             <button className="btn btn-red btn-3d btn-block" disabled={busy}>{busy ? 'Creating...' : 'Create Room'}</button>
           </form>

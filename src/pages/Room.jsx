@@ -12,11 +12,13 @@ import { fireConfetti } from '../lib/confetti'
 import Shell from '../components/Shell'
 import Tilt from '../components/Tilt'
 import Modal from '../components/Modal'
+import ExchangeDateInfo from '../components/ExchangeDateInfo'
 import { Field, CurrencySelect, Notice, ICONS } from '../components/AuthShell'
 
 const SHORT = { waiting: 'Waiting for players', started: 'Game in progress', completed: 'Game Has Ended' }
 const NETWORK = /failed to fetch|network|load failed|timed out/i
 const initials = (n = '') => n.split(' ').filter(Boolean).slice(0, 2).map((s) => s[0].toUpperCase()).join('') || '?'
+const todayStr = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') }
 const fmtDate = (d) => new Date(d + 'T00:00').toLocaleDateString('en-IN', { dateStyle: 'long' })
 
 function BudgetForm({ room }) {
@@ -33,6 +35,8 @@ function BudgetForm({ room }) {
     const min = Number(f.min), max = Number(f.max)
     if (!(min >= 0) || !(max >= 0)) return setMsg({ kind: 'error', text: 'Enter a valid budget.' })
     if (min > max) return setMsg({ kind: 'error', text: 'Minimum budget cannot be more than the maximum.' })
+    if (!f.date) return setMsg({ kind: 'error', text: 'Choose the gift exchange date. It is required.' })
+    if (f.date < todayStr()) return setMsg({ kind: 'error', text: 'The exchange date cannot be in the past.' })
     try {
       await updateRoomSettings(room.id, { min, max, date: f.date, currency: f.currency })
       setMsg({ kind: 'ok', text: 'Saved' })
@@ -46,7 +50,7 @@ function BudgetForm({ room }) {
         <Field label="Minimum budget" icon={sym} type="number" min="0" inputMode="numeric" placeholder="0" value={f.min} onChange={set('min')} />
         <Field label="Maximum budget" icon={sym} type="number" min="0" inputMode="numeric" placeholder="0" value={f.max} onChange={set('max')} />
       </div>
-      <Field label="Gift exchange date" icon="calendar" type="date" value={f.date} onChange={set('date')} />
+      <Field label="Gift exchange date" req labelExtra={<ExchangeDateInfo />} icon="calendar" type="date" min={todayStr()} value={f.date} onChange={set('date')} />
       <Notice kind={msg.kind}>{msg.text}</Notice>
       <button className="btn btn-gold btn-3d btn-block">Save settings</button>
     </form>
@@ -169,6 +173,7 @@ export default function Room() {
 
           <section className="rm-hero">
             <div className="rm-hero-top">
+              <span className={'status-pill ' + (ended ? 'off' : 'on')}>{ended ? 'Game ended' : 'Active'}</span>
               {!ended && <span className="chip rm-status">{SHORT[room.status]}</span>}
               <span className={'chip live' + (offline ? ' off' : live ? ' on' : '')}>{offline ? 'Reconnecting' : live ? 'Live' : 'Connecting'}</span>
             </div>
@@ -215,68 +220,41 @@ export default function Room() {
             </p>
           )}
 
-          <div className="rm-grid">
-            <section className="panel rm-people">
-              <div className="sec-head">
-                <span className="sec-ico">{ICONS.users}</span>
-                <h2>Participants</h2>
-                <span className="chip">{members.length}</span>
-              </div>
-              <ul className="members">
-                {members.map((m) => (
-                  <li key={m.member_id} className="member">
-                    <span className="mav">{initials(m.member_name)}</span>
-                    <div className="member-txt">
-                      <b title={m.member_name}>{m.member_name}</b>
-                      <small>{m.member_id === user.id ? 'You' : m.is_admin ? 'Host' : 'Player'}{m.is_admin && <span className="badge">Admin</span>}</small>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-              {waiting && members.length < 2 && <p className="meta" style={{ marginTop: '.8rem' }}>Waiting for friends to join. Share the invitation link.</p>}
-            </section>
+                    <div className={'rm-grid' + (waiting ? '' : ' solo')}>
+            <div className="rm-col">
+              <section className="panel o-people">
+                <div className="sec-head">
+                  <span className="sec-ico">{ICONS.users}</span>
+                  <h2>Participants</h2>
+                  <span className="chip">{members.length}</span>
+                </div>
+                <ul className="members">
+                  {members.map((m) => (
+                    <li key={m.member_id} className="member">
+                      <span className="mav">{initials(m.member_name)}</span>
+                      <div className="member-txt">
+                        <b title={m.member_name}>{m.member_name}</b>
+                        <small>{m.member_id === user.id ? 'You' : m.is_admin ? 'Host' : 'Player'}{m.is_admin && <span className="badge">Admin</span>}</small>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+                {waiting && members.length < 2 && <p className="meta" style={{ marginTop: '.8rem' }}>Waiting for friends to join. Share the invitation link.</p>}
+              </section>
 
-            <aside className="rm-side">
-              {!isAdmin && waiting && (
-                <section className="panel">
-                  <div className="sec-head"><span className="sec-ico">{ICONS.gift}</span><h2>Hang tight</h2></div>
-                  <p className="sec-sub">The host will draw names once everyone has joined. This page updates by itself, no refresh needed.</p>
+              {isAdmin && waiting && (
+                <section className="panel o-start">
+                  <div className="sec-head"><span className="sec-ico">{ICONS.gift}</span><h2>Ready to draw names?</h2></div>
+                  <p className="sec-sub">
+                    {members.length} participant{members.length === 1 ? '' : 's'} joined. Starting locks the room and everyone's wishlists, and it cannot be undone.
+                  </p>
+                  <button className="btn btn-red btn-3d btn-block" disabled={members.length < 2} onClick={() => setConfirming(true)}>Start the game</button>
+                  {members.length < 2 && <p className="meta" style={{ marginTop: '.6rem' }}>You need at least 2 participants to start.</p>}
                 </section>
               )}
 
-              {isAdmin && waiting && (
-                <>
-                  <section className="panel">
-                    <div className="sec-head"><span className="sec-ico">{ICONS.mail}</span><h2>Invitation link</h2></div>
-                    {token ? (
-                      <div className="invite">
-                        <input readOnly aria-label="Invitation link" value={inviteUrl(token)} onFocus={(e) => e.target.select()} />
-                        <button className="btn btn-red" onClick={copy}>{copied ? 'Copied' : 'Copy link'}</button>
-                      </div>
-                    ) : (
-                      <p className="sec-sub">For security, the link is only shown right after it is created. Regenerate to get a new one to share.</p>
-                    )}
-                    <button className="btn btn-ghost" style={{ marginTop: '.8rem' }} onClick={regenerate}>Regenerate link</button>
-                  </section>
-
-                  <section className="panel">
-                    <div className="sec-head"><span className="sec-ico">{ICONS.coin}</span><h2>Room settings</h2></div>
-                    <BudgetForm key={room.id} room={room} />
-                  </section>
-
-                  <section className="panel">
-                    <div className="sec-head"><span className="sec-ico">{ICONS.gift}</span><h2>Ready to draw names?</h2></div>
-                    <p className="sec-sub">
-                      {members.length} participant{members.length === 1 ? '' : 's'} joined. Starting locks the room and everyone's wishlists, and it cannot be undone.
-                    </p>
-                    <button className="btn btn-red btn-3d btn-block" disabled={members.length < 2} onClick={() => setConfirming(true)}>Start the game</button>
-                    {members.length < 2 && <p className="meta" style={{ marginTop: '.6rem' }}>You need at least 2 participants to start.</p>}
-                  </section>
-                </>
-              )}
-
               {isAdmin && !ended && (
-                <section className="panel">
+                <section className="panel o-end">
                   <div className="sec-head"><span className="sec-ico">{ICONS.exit}</span><h2>End this game</h2></div>
                   <p className="sec-sub">
                     {waiting ? 'Close this room without playing.' : 'Mark the exchange as finished once the gifts have been given.'} Ending it lets you create a new room.
@@ -284,7 +262,39 @@ export default function Room() {
                   <button className="btn btn-ghost" onClick={() => setEndOpen(true)}>End game</button>
                 </section>
               )}
-            </aside>
+            </div>
+
+            {waiting && (
+              <div className="rm-col">
+                {!isAdmin && (
+                  <section className="panel o-invite">
+                    <div className="sec-head"><span className="sec-ico">{ICONS.gift}</span><h2>Hang tight</h2></div>
+                    <p className="sec-sub">The host will draw names once everyone has joined. This page updates by itself, no refresh needed.</p>
+                  </section>
+                )}
+                {isAdmin && (
+                  <>
+                    <section className="panel o-invite">
+                      <div className="sec-head"><span className="sec-ico">{ICONS.mail}</span><h2>Invitation link</h2></div>
+                      {token ? (
+                        <div className="invite">
+                          <input readOnly aria-label="Invitation link" value={inviteUrl(token)} onFocus={(e) => e.target.select()} />
+                          <button className="btn btn-red" onClick={copy}>{copied ? 'Copied' : 'Copy link'}</button>
+                        </div>
+                      ) : (
+                        <p className="sec-sub">For security, the link is only shown right after it is created. Regenerate to get a new one to share.</p>
+                      )}
+                      <button className="btn btn-ghost" style={{ marginTop: '.8rem' }} onClick={regenerate}>Regenerate link</button>
+                    </section>
+
+                    <section className="panel o-settings">
+                      <div className="sec-head"><span className="sec-ico">{ICONS.coin}</span><h2>Room settings</h2></div>
+                      <BudgetForm key={room.id} room={room} />
+                    </section>
+                  </>
+                )}
+              </div>
+            )}
           </div>
 
           {confirming && (

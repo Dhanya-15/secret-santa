@@ -83,18 +83,23 @@ export function AuthShell({ title, subtitle, children, footer, motion = '' }) {
 }
 
 // `icon` may be a key from ICONS (user, mail, lock, home, gift, coin) or any plain text
-export function Field({ icon, type = 'text', multiline, label, ...rest }) {
+export function Field({ icon, type = 'text', multiline, label, labelExtra, req, ...rest }) {
   const id = useId()
   const [show, setShow] = useState(false)
   const isPw = type === 'password'
   return (
     <div className="fgroup">
-      {label && <label className="lbl" htmlFor={id}>{label}</label>}
+      {label && (
+        <div className="lbl-row">
+          <label className="lbl" htmlFor={id}>{label}{req && <span className="req" aria-hidden="true"> *</span>}</label>
+          {labelExtra}
+        </div>
+      )}
       <div className="field">
         <span className="ico" aria-hidden="true">{ICONS[icon] ?? icon}</span>
         {multiline
           ? <textarea id={id} rows={2} aria-label={label || rest.placeholder} {...rest} />
-          : <input id={id} type={isPw && show ? 'text' : type} aria-label={label || rest.placeholder} {...rest} />}
+          : <input id={id} type={isPw && show ? 'text' : type} aria-label={label || rest.placeholder} aria-required={req || undefined} {...rest} />}
         {isPw && (
           <button type="button" className="eye" onClick={() => setShow(!show)} aria-label={show ? 'Hide password' : 'Show password'}>
             {show ? ICONS.eyeOff : ICONS.eye}

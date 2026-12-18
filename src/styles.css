@@ -1101,3 +1101,27 @@ h1,h2,h3{font-weight:700;letter-spacing:-.015em}
 .chat-closed{display:flex;align-items:center;gap:.7rem;margin:.6rem 1rem 0;padding:.75rem 1rem;border-radius:1rem;font-size:.88rem;line-height:1.45;color:#7a1d1d;background:var(--blush);border:1px solid #E3A5A5}
 .chat-closed svg{width:1.1rem;height:1.1rem;flex:none}
 .composer2 textarea:disabled,.sendbtn:disabled{opacity:.55;cursor:not-allowed}
+
+/* ---- v3: balanced Room columns, status pill, exchange-date info ---- */
+.rm-grid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.rm-grid.solo{grid-template-columns:minmax(0,1fr)}
+.rm-col{display:grid;gap:1.2rem;align-content:start;min-width:0}
+@media (max-width:900px){
+  .rm-grid{grid-template-columns:minmax(0,1fr)}
+  .rm-col{display:contents}
+  .o-people{order:1}.o-invite{order:2}.o-settings{order:3}.o-start{order:4}.o-end{order:5}
+}
+.status-pill{display:inline-flex;align-items:center;gap:.5rem;padding:.28rem .9rem;border-radius:999px;border:1px solid;font:600 .8rem/1.2 var(--sans)}
+.status-pill::before{content:"";width:.55rem;height:.55rem;border-radius:50%;background:currentColor;box-shadow:0 0 0 3px rgba(255,255,255,.08)}
+.status-pill.on{color:#9ef0bd;background:rgba(123,212,154,.16);border-color:rgba(123,212,154,.6)}
+.status-pill.on::before{animation:twinkle 1.8s ease-in-out infinite}
+.status-pill.off{color:#ffb8b8;background:rgba(255,120,120,.16);border-color:rgba(255,150,150,.6)}
+.lbl-row{display:flex;align-items:center;gap:.4rem;margin:0 0 .3rem .4rem}
+.lbl-row .lbl,.form3d .lbl-row .lbl{margin:0}
+.req{color:var(--red);font-weight:700}
+.info-btn{display:inline-grid;place-items:center;width:1.4rem;height:1.4rem;padding:0;border:0;border-radius:50%;background:rgba(213,173,89,.25);color:#8a6a1f;cursor:pointer;transition:background .2s,transform .2s}
+.info-btn:hover,.info-btn:focus-visible{background:rgba(213,173,89,.5);transform:scale(1.1)}
+.info-btn svg{width:1rem;height:1rem}
+.info-body{display:grid;gap:.7rem;margin-bottom:.2rem}
+.info-body p{font-size:.92rem;line-height:1.55}
+.info-body b{color:var(--green)}
