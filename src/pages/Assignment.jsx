@@ -44,7 +44,7 @@ export default function Assignment() {
 
       {data && stage !== 'open' && (
         <section className="panel reveal">
-          <p className="script">Your Secret Santa gift is ready</p>
+          <p className="eyebrow dark">Your Secret Santa gift is ready</p>
           <button className="gl3d-btn" onClick={open} disabled={stage === 'opening'} aria-label="Open your gift">
             <Real3D variant="reveal" opened={stage === 'opening'} />
           </button>
@@ -55,7 +55,7 @@ export default function Assignment() {
       {data && stage === 'open' && (
         <Tilt className="rv">
           <div className="rv-top">
-            <p className="script">You've got someone!</p>
+            <p className="rv-eyebrow">{ICONS.gift}You've got someone!</p>
             <div className="rv-avatar" aria-hidden="true">{initials(data.recipient_name)}</div>
             <h1>{data.recipient_name}</h1>
             <span className="rv-tag">Your Secret Santa match</span>

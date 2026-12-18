@@ -3,9 +3,9 @@ import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../AuthContext'
 import { usePoll } from '../lib/live'
-import Snow from '../components/Snow'
+import Header from '../components/Header'
 import Tilt from '../components/Tilt'
-import UserMenu from '../components/UserMenu'
+import GiftBox from '../components/GiftBox'
 import Real3D from '../components/Real3D'
 import * as Art from '../components/Art3D'
 import { ICONS, Notice } from '../components/AuthShell'
@@ -47,16 +47,12 @@ export default function Dashboard() {
   return (
     <div className="dash">
       <Art.Defs />
-      <Snow count={22} />
-      <header className="nav">
-        <Link to="/dashboard" className="logo"><span className="logo-gift">{ICONS.gift}</span>Secret Santa</Link>
-        <UserMenu />
-      </header>
+      <Header back={false} />
 
       <main className="dash-main">
         <section className="dhero">
           <div className="dhero-copy">
-            <h1 className="dname"><span className="script">Welcome,</span>{name}</h1>
+            <h1 className="dname"><span className="eyebrow">Welcome,</span>{name}</h1>
             <p className="lead">Start a new gift exchange, or join one a friend invited you to.</p>
             {loaded && (
               <div className="dchips">
@@ -65,7 +61,7 @@ export default function Dashboard() {
               </div>
             )}
           </div>
-          <div className="art" aria-hidden="true"><Art.OpenGift /></div>
+          <div className="dhero-art" aria-hidden="true"><GiftBox /></div>
         </section>
 
         <Notice>{error}</Notice>

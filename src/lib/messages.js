@@ -27,3 +27,16 @@ export function onInbox(userId, callback) {
   })
   return () => { stopped = true; if (channel) supabase.removeChannel(channel) }
 }
+
+// Messaging closes once the exchange date has passed (server time, room time zone). The database enforces it too.
+export async function messagingOpen(roomId) {
+  const { data, error } = await supabase.rpc('messaging_open', { p_room_id: roomId })
+  if (error) throw new Error(error.message)
+  return data !== false
+}
+// Used only if the server check is unreachable, so the UI still behaves sensibly.
+export const dateHasPassed = (ymd, now = new Date()) => {
+  if (!ymd) return false
+  const today = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0')
+  return today > ymd
+}

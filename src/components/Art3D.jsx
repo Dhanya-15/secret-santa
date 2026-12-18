@@ -93,7 +93,7 @@ export const Pouch = () => (
     <path d="M44 38C52 46 68 46 76 38L72 28C66 34 54 34 48 28Z" fill="url(#gRed)" />
     <path d="M48 28L38 14M72 28L82 14" stroke="url(#gRed)" strokeWidth="5" strokeLinecap="round" />
     <circle cx="60" cy="76" r="13" fill="none" stroke="#8F6A22" strokeWidth="2.5" />
-    <text x="60" y="82" textAnchor="middle" fontSize="16" fontWeight="700" fill="#8F6A22" fontFamily="Playfair Display,serif">¤</text>
+    <text x="60" y="82" textAnchor="middle" fontSize="16" fontWeight="700" fill="#8F6A22" fontFamily="Poppins,sans-serif">¤</text>
     <ellipse cx="100" cy="104" rx="13" ry="5" fill="url(#gGold)" stroke="#8F6A22" strokeWidth=".8" />
     <Sp x={94} y={40} s={.8} /><Sp x={20} y={50} s={.6} d={1.1} />
   </svg>

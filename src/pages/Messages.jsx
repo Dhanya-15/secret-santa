@@ -31,12 +31,14 @@ export default function Messages() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [loaded, setLoaded] = useState(false)
+  const [open, setOpen] = useState(true)
   const endRef = useRef(null)
 
   const refresh = useCallback(async () => {
     try {
       const [m, u] = await Promise.all([api.getMessages(id, tab), api.unreadCounts(id)])
       setMsgs(m)
+      api.messagingOpen(id).then(setOpen).catch(() => {})
       if (u[tab] > 0 && !document.hidden) { await api.markRead(id, tab); u[tab] = 0 }
       setUnread(u); setError('')
     } catch (e) { if (!NETWORK.test(e.message || '')) setError(e.message) }   // a dropped connection just retries
@@ -58,10 +60,10 @@ export default function Messages() {
   async function send(e) {
     e.preventDefault()
     const body = text.trim()
-    if (!body) return
+    if (!body || !open) return
     setBusy(true); setError('')
     try { await api.sendMessage(id, tab, body); setText(''); await refresh() }
-    catch (err) { setError(err.message) }
+    catch (err) { setError(err.message); api.messagingOpen(id).then(setOpen).catch(() => {}) }
     finally { setBusy(false) }
   }
 
@@ -70,7 +72,7 @@ export default function Messages() {
       <Art.Defs />
       <section className="chead">
         <div>
-          <p className="script">Whisper a little magic</p>
+          <p className="eyebrow">Whisper a little magic</p>
           <h1>Anonymous messages</h1>
           <p className="meta">Only you and your match can read this chat. Names are never shown.</p>
         </div>
@@ -113,18 +115,21 @@ export default function Messages() {
         </div>
 
         <Notice>{error}</Notice>
-        {!text && (
+        {!open && (
+          <p className="chat-closed" role="status">{ICONS.lock}<span>Messaging is closed because the exchange date has passed. You can still read your previous messages.</span></p>
+        )}
+        {open && !text && (
           <div className="quick">
             {QUICK.map((q) => <button type="button" key={q} onClick={() => setText(q)}>{q}</button>)}
           </div>
         )}
         <form className="composer2" onSubmit={send}>
           <textarea
-            rows={1} maxLength={1000} aria-label="Your message" placeholder="Write a message"
+            rows={1} maxLength={1000} aria-label="Your message" disabled={!open} placeholder={open ? 'Write a message' : 'Messaging is closed'}
             value={text} onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(e) } }}
           />
-          <button className="sendbtn" disabled={busy || !text.trim()} aria-label="Send message">{ICONS.send}</button>
+          <button className="sendbtn" disabled={!open || busy || !text.trim()} aria-label="Send message">{ICONS.send}</button>
         </form>
       </section>
     </Shell>

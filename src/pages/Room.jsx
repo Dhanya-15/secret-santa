@@ -5,20 +5,19 @@ import {
   STATUS, money, symbolOf, inviteUrl, savedToken, getRoom, getMembers,
   regenerateInvite, updateRoomSettings, startGame, endGame,
 } from '../lib/rooms'
-import { unreadCounts, onInbox } from '../lib/messages'
-import { useLive, useMedia } from '../lib/live'
+import { unreadCounts, onInbox, messagingOpen, dateHasPassed } from '../lib/messages'
+import { useLive } from '../lib/live'
 import { flySanta } from '../lib/santa'
 import { fireConfetti } from '../lib/confetti'
 import Shell from '../components/Shell'
 import Tilt from '../components/Tilt'
-import Real3D from '../components/Real3D'
-import * as Art from '../components/Art3D'
+import Modal from '../components/Modal'
 import { Field, CurrencySelect, Notice, ICONS } from '../components/AuthShell'
 
-const SHORT = { waiting: 'Waiting', started: 'In play', completed: 'Ended' }
+const SHORT = { waiting: 'Waiting for players', started: 'Game in progress', completed: 'Game Has Ended' }
 const NETWORK = /failed to fetch|network|load failed|timed out/i
 const initials = (n = '') => n.split(' ').filter(Boolean).slice(0, 2).map((s) => s[0].toUpperCase()).join('') || '?'
-const fmtDate = (d) => new Date(d + 'T00:00').toLocaleDateString('en-IN', { dateStyle: 'medium' })
+const fmtDate = (d) => new Date(d + 'T00:00').toLocaleDateString('en-IN', { dateStyle: 'long' })
 
 function BudgetForm({ room }) {
   const [f, setF] = useState({
@@ -59,7 +58,6 @@ export default function Room() {
   const { user } = useAuth()
   const { state } = useLocation()
   const nav = useNavigate()
-  const wide = useMedia('(min-width: 861px)')
   const [room, setRoom] = useState(null)
   const [members, setMembers] = useState([])
   const [token, setToken] = useState(() => savedToken(id))
@@ -70,6 +68,7 @@ export default function Room() {
   const [confirming, setConfirming] = useState(false)
   const [starting, setStarting] = useState(false)
   const [unread, setUnread] = useState(0)
+  const [chatOpen, setChatOpen] = useState(true)
   const [endOpen, setEndOpen] = useState(false)
   const [ending, setEnding] = useState(false)
   const seen = useRef(null)
@@ -97,6 +96,9 @@ export default function Room() {
         if (fresh.length) setToast(fresh[0].member_name + ' joined the room')
       }
       seen.current = new Set(m.map((x) => x.member_id))
+      if (r.started_at && r.exchange_date) {
+        messagingOpen(id).then(setChatOpen).catch(() => setChatOpen(!dateHasPassed(r.exchange_date)))
+      } else setChatOpen(true)
       setRoom(r); setMembers(m); setError(''); setOffline(false); tries.current = 0
     } catch (e) {
       if (NETWORK.test(e.message || '')) {            // dropped connection: keep what is on screen and retry quietly
@@ -147,50 +149,49 @@ export default function Room() {
     finally { setEnding(false); setEndOpen(false) }
   }
 
+    const ended = room?.status === 'completed'
+  const hasDate = Boolean(room?.exchange_date)
+
   return (
-    <Shell wide>
-      <Art.Defs />
+    <Shell wide back={{ to: '/dashboard', label: 'Exit to dashboard' }}>
       {state?.joined && <Notice kind="ok">You've joined the room!</Notice>}
       {toast && <p className="toast" role="status">{toast}</p>}
       <Notice>{error}</Notice>
 
       {room && (
-        <>
-          <section className="rhero">
-            <div className="rhero-copy">
-              <div className="rbadges">
-                <span className="chip">{SHORT[room.status]}</span>
-                <span className={'chip live' + (offline ? ' off' : live ? ' on' : '')}>{offline ? 'Reconnecting' : live ? 'Live' : 'Connecting'}</span>
-              </div>
-              <h1>{room.room_name}</h1>
-              <dl className="rmeta">
-                <div><dt>Hosted by</dt><dd>{admin?.member_name ?? '...'}</dd></div>
-                <div><dt>Room</dt><dd>{room.id.slice(0, 8)}</dd></div>
-              </dl>
-              <Link className="btn btn-outline btn-sm" to="/profile">Edit my wishlist</Link>
+        <div className="rm">
+          {ended && (
+            <div className="rm-ended" role="status">
+              <span className="rm-ended-ico">{ICONS.flag}</span>
+              <div><b>Game Has Ended</b><small>This Secret Santa exchange is finished. Thanks for spreading the joy!</small></div>
             </div>
-            {wide && <div className="art" aria-hidden="true"><Real3D variant="wrapped" /></div>}
+          )}
+
+          <section className="rm-hero">
+            <div className="rm-hero-top">
+              {!ended && <span className="chip rm-status">{SHORT[room.status]}</span>}
+              <span className={'chip live' + (offline ? ' off' : live ? ' on' : '')}>{offline ? 'Reconnecting' : live ? 'Live' : 'Connecting'}</span>
+            </div>
+            <h1>{room.room_name}</h1>
+            <p className="rm-host">Hosted by <b>{admin?.member_name ?? '...'}</b></p>
+            <Link className="btn btn-outline btn-sm" to="/profile">Edit my wishlist</Link>
           </section>
 
-          <section className="rstats">
+          <section className="rm-stats">
             {[
-              [ICONS.users, 'People', String(members.length), false],
-              [ICONS.coin, 'Budget', `${money(room.minimum_budget, room.currency)} - ${money(room.maximum_budget, room.currency)}`, true],
-              [ICONS.calendar, 'Date', room.exchange_date ? fmtDate(room.exchange_date) : 'Not set', true],
-              [ICONS.gift, 'Status', SHORT[room.status], false],
-            ].map(([ic, label, val, small]) => (
-              <Tilt key={label} className="rstat">
+              [ICONS.users, 'People', String(members.length)],
+              [ICONS.coin, 'Budget', `${money(room.minimum_budget, room.currency)} - ${money(room.maximum_budget, room.currency)}`],
+              [ICONS.calendar, 'Exchange Date', hasDate ? fmtDate(room.exchange_date) : 'Not set'],
+            ].map(([ic, label, val]) => (
+              <div key={label} className="rm-stat">
                 <span className="rstat-ico">{ic}</span>
-                <small>{label}</small>
-                <b className={small ? 'sm' : ''}>{val}</b>
-              </Tilt>
+                <div><small>{label}</small><b>{val}</b></div>
+              </div>
             ))}
           </section>
 
-          {room.status === 'completed' && <Notice kind="ok">This game has ended.</Notice>}
-
           {room.started_at && (
-            <section className="rctas">
+            <section className="rm-ctas">
               <Tilt as={Link} to={'/assignment/' + id} className="rcta red">
                 <span className="rcta-ico">{ICONS.gift}</span>
                 <div><b>See who you got</b><small>Open your Secret Santa gift</small></div>
@@ -198,35 +199,44 @@ export default function Room() {
               </Tilt>
               <Tilt as={Link} to={'/messages/' + id} className="rcta green">
                 <span className="rcta-ico">{ICONS.send}</span>
-                <div><b>Anonymous messages</b><small>Chat without revealing yourself</small></div>
+                <div><b>Anonymous messages</b><small>{chatOpen ? 'Chat without revealing yourself' : 'Read-only: messaging is closed'}</small></div>
                 {unread > 0 && <span className="dot">{unread}</span>}
                 {ICONS.arrow}
               </Tilt>
             </section>
           )}
 
-          <div className="rgrid">
-            <div className="rcol">
-              <section className="panel">
-                <div className="sec-head">
-                  <span className="sec-ico">{ICONS.users}</span>
-                  <h2>Participants</h2>
-                  <span className="chip">{members.length}</span>
-                </div>
-                <ul className="members">
-                  {members.map((m, i) => (
-                    <li key={m.member_id} className="member" style={{ '--i': i }}>
-                      <span className="mav">{initials(m.member_name)}</span>
-                      <div><b>{m.member_name}</b><small>{m.member_id === user.id ? 'You' : m.is_admin ? 'Host' : 'Player'}</small></div>
-                      {m.is_admin && <span className="badge">Admin</span>}
-                    </li>
-                  ))}
-                </ul>
-                {waiting && members.length < 2 && <p className="meta" style={{ marginTop: '.8rem' }}>Waiting for friends to join. Share the invitation link.</p>}
-              </section>
-            </div>
+          {room.started_at && hasDate && (
+            <p className={'rm-note' + (chatOpen ? '' : ' closed')} role="note">
+              <span className="rm-note-ico">{ICONS.info}</span>
+              <span className="rm-note-txt">{chatOpen
+                ? <>Messaging stays open until the end of <b>{fmtDate(room.exchange_date)}</b>. After that it is switched off for everyone, including the host, but you can still read past conversations.</>
+                : <>The exchange date (<b>{fmtDate(room.exchange_date)}</b>) has passed, so messaging is closed for everyone, including the host. You can still read your previous conversations.</>}</span>
+            </p>
+          )}
 
-            <div className="rcol">
+          <div className="rm-grid">
+            <section className="panel rm-people">
+              <div className="sec-head">
+                <span className="sec-ico">{ICONS.users}</span>
+                <h2>Participants</h2>
+                <span className="chip">{members.length}</span>
+              </div>
+              <ul className="members">
+                {members.map((m) => (
+                  <li key={m.member_id} className="member">
+                    <span className="mav">{initials(m.member_name)}</span>
+                    <div className="member-txt">
+                      <b title={m.member_name}>{m.member_name}</b>
+                      <small>{m.member_id === user.id ? 'You' : m.is_admin ? 'Host' : 'Player'}{m.is_admin && <span className="badge">Admin</span>}</small>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              {waiting && members.length < 2 && <p className="meta" style={{ marginTop: '.8rem' }}>Waiting for friends to join. Share the invitation link.</p>}
+            </section>
+
+            <aside className="rm-side">
               {!isAdmin && waiting && (
                 <section className="panel">
                   <div className="sec-head"><span className="sec-ico">{ICONS.gift}</span><h2>Hang tight</h2></div>
@@ -265,7 +275,7 @@ export default function Room() {
                 </>
               )}
 
-              {isAdmin && room.status !== 'completed' && (
+              {isAdmin && !ended && (
                 <section className="panel">
                   <div className="sec-head"><span className="sec-ico">{ICONS.exit}</span><h2>End this game</h2></div>
                   <p className="sec-sub">
@@ -274,38 +284,32 @@ export default function Room() {
                   <button className="btn btn-ghost" onClick={() => setEndOpen(true)}>End game</button>
                 </section>
               )}
-            </div>
+            </aside>
           </div>
 
           {confirming && (
-            <div className="modal" role="dialog" aria-modal="true" aria-labelledby="start-title">
-              <div className="modal-card">
-                <h2 id="start-title">Start the game?</h2>
-                <p>
-                  This will randomly assign all <b>{members.length}</b> participants, lock the room so nobody else can join,
-                  and lock every wishlist. You can't undo it.
-                </p>
-                <div className="modal-actions">
-                  <button className="btn btn-red" onClick={start} disabled={starting}>{starting ? 'Drawing names...' : 'Yes, start'}</button>
-                  <button className="btn btn-ghost" onClick={() => setConfirming(false)} disabled={starting}>Cancel</button>
-                </div>
+            <Modal title="Start the game?" titleId="start-title" busy={starting} onClose={() => setConfirming(false)}>
+              <p>
+                This will randomly assign all <b>{members.length}</b> participants, lock the room so nobody else can join,
+                and lock every wishlist. You can't undo it.
+              </p>
+              <div className="modal-actions">
+                <button className="btn btn-red" onClick={start} disabled={starting}>{starting ? 'Drawing names...' : 'Yes, start'}</button>
+                <button className="btn btn-ghost" onClick={() => setConfirming(false)} disabled={starting}>Cancel</button>
               </div>
-            </div>
+            </Modal>
           )}
 
           {endOpen && (
-            <div className="modal" role="dialog" aria-modal="true" aria-labelledby="end-title">
-              <div className="modal-card">
-                <h2 id="end-title">End this game?</h2>
-                <p>The room will close and nobody else can join. This can't be undone.</p>
-                <div className="modal-actions">
-                  <button className="btn btn-red" onClick={finish} disabled={ending}>{ending ? 'Ending...' : 'Yes, end it'}</button>
-                  <button className="btn btn-ghost" onClick={() => setEndOpen(false)} disabled={ending}>Cancel</button>
-                </div>
+            <Modal title="End this game?" titleId="end-title" busy={ending} onClose={() => setEndOpen(false)}>
+              <p>The room will close and nobody else can join. This can't be undone.</p>
+              <div className="modal-actions">
+                <button className="btn btn-red" onClick={finish} disabled={ending}>{ending ? 'Ending...' : 'Yes, end it'}</button>
+                <button className="btn btn-ghost" onClick={() => setEndOpen(false)} disabled={ending}>Cancel</button>
               </div>
-            </div>
+            </Modal>
           )}
-        </>
+        </div>
       )}
     </Shell>
   )
