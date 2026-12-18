@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom'
 import { useAuth } from '../AuthContext'
 import * as api from '../lib/messages'
 import { useMedia } from '../lib/live'
+import { getRoom } from '../lib/rooms'
 import Shell from '../components/Shell'
 import Real3D from '../components/Real3D'
 import * as Art from '../components/Art3D'
@@ -32,6 +33,7 @@ export default function Messages() {
   const [busy, setBusy] = useState(false)
   const [loaded, setLoaded] = useState(false)
   const [open, setOpen] = useState(true)
+  const [completed, setCompleted] = useState(false)
   const endRef = useRef(null)
 
   const refresh = useCallback(async () => {
@@ -39,6 +41,7 @@ export default function Messages() {
       const [m, u] = await Promise.all([api.getMessages(id, tab), api.unreadCounts(id)])
       setMsgs(m)
       api.messagingOpen(id).then(setOpen).catch(() => {})
+      getRoom(id).then((r) => setCompleted(r?.status === 'completed')).catch(() => {})
       if (u[tab] > 0 && !document.hidden) { await api.markRead(id, tab); u[tab] = 0 }
       setUnread(u); setError('')
     } catch (e) { if (!NETWORK.test(e.message || '')) setError(e.message) }   // a dropped connection just retries
@@ -67,6 +70,8 @@ export default function Messages() {
     finally { setBusy(false) }
   }
 
+  const over = completed || !open   // game finished, or the exchange date has passed
+
   return (
     <Shell wide back={{ to: '/rooms/' + id, label: 'Back to room' }}>
       <Art.Defs />
@@ -74,6 +79,7 @@ export default function Messages() {
         <div>
           <p className="eyebrow">Whisper a little magic</p>
           <h1>Anonymous messages</h1>
+          <span className={'gstate ' + (over ? 'over' : 'live')} role="status"><i aria-hidden="true" />{over ? 'Game ended' : 'Active'}</span>
           <p className="meta">Only you and your match can read this chat. Names are never shown.</p>
         </div>
         {wide && <div className="art" aria-hidden="true"><Real3D variant="envelope" /></div>}
