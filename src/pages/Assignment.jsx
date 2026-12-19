@@ -96,7 +96,7 @@ export default function Assignment() {
           </div>
 
           <div className="rv-actions">
-            <Link className="rvbtn primary" to={'/messages/' + id}>{ICONS.send}Send an anonymous message</Link>
+            <Link className="rvbtn primary" to={'/messages/' + id}>{ICONS.send}Anonymous Chat</Link>
             <Link className="rvbtn ghost" to={'/rooms/' + id}>{ICONS.exit}Back to the room</Link>
           </div>
         </Tilt>

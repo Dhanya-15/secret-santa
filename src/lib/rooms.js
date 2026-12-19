@@ -48,3 +48,14 @@ export const startGame = async (roomId) => unwrap(await supabase.rpc('start_game
 export const getAssignment = async (roomId) =>
   unwrap(await supabase.rpc('get_my_assignment', { p_room_id: roomId }))[0] ?? null
 export const endGame = async (roomId) => unwrap(await supabase.rpc('end_game', { p_room_id: roomId }))
+export const MIN_BUDGET = 100
+// Returns an error message, or '' when the budget is valid.
+export function budgetError(minV, maxV) {
+  const min = Number(minV), max = Number(maxV)
+  if (String(minV).trim() === '' || String(maxV).trim() === '' || !Number.isFinite(min) || !Number.isFinite(max)) return 'Enter a valid budget.'
+  if (!Number.isInteger(min) || !Number.isInteger(max)) return 'Budget must be a whole number.'
+  if (min < MIN_BUDGET) return `Minimum budget cannot be less than ${MIN_BUDGET}.`
+  if (max < MIN_BUDGET) return `Maximum budget cannot be less than ${MIN_BUDGET}.`
+  if (min > max) return 'Minimum budget cannot be more than the maximum.'
+  return ''
+}

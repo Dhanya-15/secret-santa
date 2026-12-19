@@ -53,7 +53,7 @@ export default function Dashboard() {
         <section className="dhero">
           <div className="dhero-copy">
             <h1 className="dname"><span className="eyebrow">Welcome,</span>{name}</h1>
-            <p className="lead">Start a new gift exchange, or join one a friend invited you to.</p>
+            <p className="lead">Start a new gift exchange, or join to the one you're invited to.</p>
             {loaded && (
               <div className="dchips">
                 <span className="chip">{active} active {active === 1 ? 'room' : 'rooms'}</span>

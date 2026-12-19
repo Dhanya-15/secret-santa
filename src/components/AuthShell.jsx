@@ -20,6 +20,9 @@ export const ICONS = {
   coin: svg(<><circle cx="12" cy="12" r="9" /><path d="M12 7v10M9.5 9.5h4a1.8 1.8 0 0 1 0 3.5h-3a1.8 1.8 0 0 0 0 3.5H15" /></>),
   eye: svg(<><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></>),
   eyeOff: svg(<><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4M6.5 6.6C3.7 8.4 2 12 2 12s3.5 7 10 7c1.7 0 3.2-.4 4.5-1" /></>),
+  copy: svg(<><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h9" /></>),
+  refresh: svg(<><path d="M20 11a8 8 0 0 0-14-4L4 9" /><path d="M4 4v5h5" /><path d="M4 13a8 8 0 0 0 14 4l2-2" /><path d="M20 20v-5h-5" /></>),
+  check: svg(<path d="M5 12.5l4.5 4.5L19 7.5" />),
 }
 
 Object.assign(ICONS, {
@@ -95,7 +98,7 @@ export function Field({ icon, type = 'text', multiline, label, labelExtra, req, 
           {labelExtra}
         </div>
       )}
-      <div className="field">
+      <div className="field" data-ph={type === 'date' ? rest.placeholder : undefined} data-empty={type === 'date' && !rest.value ? '1' : undefined}>
         <span className="ico" aria-hidden="true">{ICONS[icon] ?? icon}</span>
         {multiline
           ? <textarea id={id} rows={2} aria-label={label || rest.placeholder} {...rest} />
@@ -113,12 +116,13 @@ export function Field({ icon, type = 'text', multiline, label, labelExtra, req, 
 export const Notice = ({ kind = 'error', children }) =>
   children ? <p className={'notice ' + kind} role={kind === 'error' ? 'alert' : 'status'}>{children}</p> : null
 
-export const CurrencySelect = ({ label, ...props }) => {
+export const CurrencySelect = ({ label, noIcon, ...props }) => {
   const id = useId()
   return (
     <div className="fgroup">
-      {label && <label className="lbl" htmlFor={id}>{label}</label>}
+      {label && <div className="lbl-row"><label className="lbl" htmlFor={id}>{label}</label></div>}
       <div className="field">
+        {!noIcon && <span className="ico" aria-hidden="true">{ICONS.coin}</span>}
         <span className="ico" aria-hidden="true">{ICONS.coin}</span>
         <select id={id} aria-label={label || 'Currency'} {...props}>
           {CURRENCIES.map(([code, text]) => <option key={code} value={code}>{text}</option>)}

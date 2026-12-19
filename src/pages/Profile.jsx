@@ -12,6 +12,7 @@ const TRASH = (
 
 const initials = (name = '') =>
   name.split(' ').filter(Boolean).slice(0, 2).map((s) => s[0].toUpperCase()).join('') || '?'
+const norm = (s = '') => s.trim().replace(/\s+/g, ' ').toLowerCase()
 const itemsLabel = (n) => `${n} ${n === 1 ? 'item' : 'items'}`
 
 function WishRow({ n, item, locked, onSave, onRemove }) {
@@ -76,10 +77,14 @@ export default function Profile() {
   const run = async (fn) => { setWMsg(''); try { await fn() } catch (err) { setWMsg(err.message) } }
   const add = (e) => {
     e.preventDefault()
-    if (newItem.trim()) run(async () => { setWishes([...wishes, await db.addWish(user.id, newItem)]); setNewItem('') })
+    if (!newItem.trim()) return
+    if (wishes.some((w) => norm(w.item_name) === norm(newItem))) return setWMsg('That item is already in your wishlist.')
+    run(async () => { setWishes([...wishes, await db.addWish(user.id, newItem)]); setNewItem('') })
   }
   const save = (id, text) => text.trim()
-    ? run(async () => { const r = await db.editWish(id, text); setWishes(wishes.map((w) => (w.id === id ? r : w))) })
+    ? wishes.some((w) => w.id !== id && norm(w.item_name) === norm(text))
+      ? setWMsg('That item is already in your wishlist.')
+      : run(async () => { const r = await db.editWish(id, text); setWishes(wishes.map((w) => (w.id === id ? r : w))) })
     : setWMsg('A wishlist item cannot be empty.')
   const remove = (id) => run(async () => { await db.removeWish(id); setWishes(wishes.filter((w) => w.id !== id)) })
 
@@ -104,7 +109,7 @@ export default function Profile() {
         </section>
 
         <div className="pf-grid">
-          <section className="panel">
+          <section className="panel pf-wish">
             <div className="sec-head">
               <span className="sec-ico">{ICONS.user}</span>
               <h2>Personal details</h2>

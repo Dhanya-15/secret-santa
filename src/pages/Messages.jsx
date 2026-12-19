@@ -2,6 +2,7 @@ import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { useAuth } from '../AuthContext'
 import * as api from '../lib/messages'
+import { getRoom } from '../lib/rooms'
 import { useMedia } from '../lib/live'
 import { getRoom } from '../lib/rooms'
 import Shell from '../components/Shell'
@@ -10,8 +11,8 @@ import * as Art from '../components/Art3D'
 import { ICONS, Notice } from '../components/AuthShell'
 
 const TABS = {
-  receiving: { label: 'My Secret Santa', other: 'Your Secret Santa', hint: 'Reply freely. Your Secret Santa never sees your name here, and you never see theirs.' },
-  giving: { label: 'My recipient', other: 'Your recipient', hint: 'You are their Secret Santa. They only ever see "Your Secret Santa", never your name.' },
+  receiving: { label: 'My Secret Santa', other: 'Your Secret Santa', hint: 'Your Secret Santa never sees your name here, and you never see theirs.' },
+  giving: { label: 'My recipient', other: 'Your recipient', hint: 'You are their Secret Santa. They only see "Your Secret Santa", never your name.' },
 }
 const QUICK = ['Hello!', 'What do you like?', 'Thank you!']
 const NETWORK = /failed to fetch|network|load failed|timed out/i
@@ -33,6 +34,7 @@ export default function Messages() {
   const [busy, setBusy] = useState(false)
   const [loaded, setLoaded] = useState(false)
   const [open, setOpen] = useState(true)
+  const [status, setStatus] = useState(null)
   const [completed, setCompleted] = useState(false)
   const endRef = useRef(null)
 
@@ -41,6 +43,7 @@ export default function Messages() {
       const [m, u] = await Promise.all([api.getMessages(id, tab), api.unreadCounts(id)])
       setMsgs(m)
       api.messagingOpen(id).then(setOpen).catch(() => {})
+      getRoom(id).then((r) => r && setStatus(r.status)).catch(() => {})
       getRoom(id).then((r) => setCompleted(r?.status === 'completed')).catch(() => {})
       if (u[tab] > 0 && !document.hidden) { await api.markRead(id, tab); u[tab] = 0 }
       setUnread(u); setError('')
@@ -77,6 +80,7 @@ export default function Messages() {
       <Art.Defs />
       <section className="chead">
         <div>
+          {status && <span className={'status-pill ' + (status === 'completed' ? 'off' : 'on')}>{status === 'completed' ? 'Game ended' : 'Active'}</span>}
           <p className="eyebrow">Whisper a little magic</p>
           <h1>Anonymous messages</h1>
           <span className={'gstate ' + (over ? 'over' : 'live')} role="status"><i aria-hidden="true" />{over ? 'Chat Closed' : 'Live'}</span>

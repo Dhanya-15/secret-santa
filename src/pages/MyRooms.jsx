@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../AuthContext'
 import { usePoll } from '../lib/live'
 import { STATUS, money } from '../lib/rooms'
+import { useCapHeight } from '../lib/useCap'
 import Shell from '../components/Shell'
 import { ICONS, Notice } from '../components/AuthShell'
 
@@ -11,6 +12,8 @@ export default function MyRooms() {
   const { user } = useAuth()
   const [rooms, setRooms] = useState(null)
   const [error, setError] = useState('')
+  const listRef = useRef(null)
+  useCapHeight(listRef, 3, true, [rooms?.length])
 
   const load = useCallback(() => supabase.from('rooms')
     .select('id,room_name,status,admin_id,currency,minimum_budget,maximum_budget')
@@ -40,7 +43,7 @@ export default function MyRooms() {
           </div>
         )}
         {rooms && rooms.length > 0 && (
-          <ul className="mr-list">
+          <ul className={'mr-list' + (rooms.length > 3 ? ' scroll' : '')} ref={listRef}>
             {rooms.map((r, i) => (
               <li key={r.id} style={{ '--i': i }}>
                 <Link to={'/rooms/' + r.id} className="mr-item">

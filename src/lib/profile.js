@@ -42,6 +42,7 @@ export async function addWish(userId, text) {
     .insert({ user_id: userId, item_name: text.trim() }).select('id,item_name').single()
   let r = await insert()
   if (r.error && /foreign key/i.test(r.error.message)) { await ensure(); r = await insert() }
+  if (r.error && /duplicate key|unique/i.test(r.error.message)) throw new Error('That item is already in your wishlist.')
   return ok(r)
 }
 

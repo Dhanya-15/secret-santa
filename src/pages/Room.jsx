@@ -14,6 +14,8 @@ import Tilt from '../components/Tilt'
 import Modal from '../components/Modal'
 import ExchangeDateInfo from '../components/ExchangeDateInfo'
 import { Field, CurrencySelect, Notice, ICONS } from '../components/AuthShell'
+import { useCapHeight } from '../lib/useCap'
+import { budgetError } from '../lib/rooms'
 
 const SHORT = { waiting: 'Waiting for players', started: 'Game in progress', completed: 'Game Has Ended' }
 const NETWORK = /failed to fetch|network|load failed|timed out/i
@@ -32,9 +34,9 @@ function BudgetForm({ room }) {
 
   async function save(e) {
     e.preventDefault()
+    const bad = budgetError(f.min, f.max)
+    if (bad) return setMsg({ kind: 'error', text: bad })
     const min = Number(f.min), max = Number(f.max)
-    if (!(min >= 0) || !(max >= 0)) return setMsg({ kind: 'error', text: 'Enter a valid budget.' })
-    if (min > max) return setMsg({ kind: 'error', text: 'Minimum budget cannot be more than the maximum.' })
     if (!f.date) return setMsg({ kind: 'error', text: 'Choose the gift exchange date. It is required.' })
     if (f.date < todayStr()) return setMsg({ kind: 'error', text: 'The exchange date cannot be in the past.' })
     try {
@@ -45,12 +47,12 @@ function BudgetForm({ room }) {
 
   return (
     <form className="form3d" onSubmit={save} noValidate>
-      <CurrencySelect label="Currency" value={f.currency} onChange={set('currency')} />
+      <CurrencySelect label="Currency" noIcon value={f.currency} onChange={set('currency')} />
       <div className="row">
-        <Field label="Minimum budget" icon={sym} type="number" min="0" inputMode="numeric" placeholder="0" value={f.min} onChange={set('min')} />
-        <Field label="Maximum budget" icon={sym} type="number" min="0" inputMode="numeric" placeholder="0" value={f.max} onChange={set('max')} />
+        <Field label="Minimum budget" icon={sym} type="number" min="100" step="1" inputMode="numeric" placeholder="100" value={f.min} onChange={set('min')} />
+        <Field label="Maximum budget" icon={sym} type="number" min="100" step="1" inputMode="numeric" placeholder="100" value={f.max} onChange={set('max')} />
       </div>
-      <Field label="Gift exchange date" req labelExtra={<ExchangeDateInfo />} icon="calendar" type="date" min={todayStr()} value={f.date} onChange={set('date')} />
+      <Field label="Gift exchange date" req labelExtra={<ExchangeDateInfo />} icon="calendar" placeholder="Select exchange date" type="date" min={todayStr()} value={f.date} onChange={set('date')} />
       <Notice kind={msg.kind}>{msg.text}</Notice>
       <button className="btn btn-gold btn-3d btn-block">Save settings</button>
     </form>
@@ -75,6 +77,8 @@ export default function Room() {
   const [chatOpen, setChatOpen] = useState(true)
   const [endOpen, setEndOpen] = useState(false)
   const [ending, setEnding] = useState(false)
+  const [endedOk, setEndedOk] = useState(false)
+  const listRef = useRef(null)
   const seen = useRef(null)
   const prevStatus = useRef(null)
   const retryTimer = useRef(0)
@@ -148,11 +152,11 @@ export default function Room() {
   }
   async function finish() {
     setEnding(true); setError('')
-    try { await endGame(id); await load() }
+    try { await endGame(id); await load(); setEndedOk(true) }
     catch (e) { setError(e.message) }
     finally { setEnding(false); setEndOpen(false) }
   }
-
+    useCapHeight(listRef, 3, members.length > 3, [members.length, Boolean(room)])
     const ended = room?.status === 'completed'
   const hasDate = Boolean(room?.exchange_date)
 
@@ -173,8 +177,6 @@ export default function Room() {
 
           <section className="rm-hero">
             <div className="rm-hero-top">
-              <span className={'status-pill ' + (ended ? 'off' : 'on')}>{ended ? 'Game ended' : 'Active'}</span>
-              {!ended && <span className="chip rm-status">{SHORT[room.status]}</span>}
               <span className={'chip live' + (offline ? ' off' : live ? ' on' : '')}>{offline ? 'Reconnecting' : live ? 'Live' : 'Connecting'}</span>
             </div>
             <h1>{room.room_name}</h1>
@@ -182,17 +184,15 @@ export default function Room() {
             <Link className="btn btn-outline btn-sm" to="/profile">Edit my wishlist</Link>
           </section>
 
-          <section className="rm-stats">
-            {[
-              [ICONS.users, 'People', String(members.length)],
-              [ICONS.coin, 'Budget', `${money(room.minimum_budget, room.currency)} - ${money(room.maximum_budget, room.currency)}`],
-              [ICONS.calendar, 'Exchange Date', hasDate ? fmtDate(room.exchange_date) : 'Not set'],
-            ].map(([ic, label, val]) => (
-              <div key={label} className="rm-stat">
-                <span className="rstat-ico">{ic}</span>
-                <div><small>{label}</small><b>{val}</b></div>
-              </div>
-            ))}
+                    <section className="rm-facts" aria-label="Room details">
+            <div className="rm-fact" title="Budget">
+              <span className="rstat-ico">{ICONS.coin}</span>
+              <div><small>Budget</small><b>{money(room.minimum_budget, room.currency)} - {money(room.maximum_budget, room.currency)}</b></div>
+            </div>
+            <div className="rm-fact" title="Exchange date">
+              <span className="rstat-ico">{ICONS.calendar}</span>
+              <div><small>Exchange date</small><b>{hasDate ? fmtDate(room.exchange_date) : 'Not set'}</b></div>
+            </div>
           </section>
 
           {room.started_at && (
@@ -215,8 +215,8 @@ export default function Room() {
             <p className={'rm-note' + (chatOpen ? '' : ' closed')} role="note">
               <span className="rm-note-ico">{ICONS.info}</span>
               <span className="rm-note-txt">{chatOpen
-                ? <>Messaging stays open until the end of <b>{fmtDate(room.exchange_date)}</b>. After that it is switched off for everyone, including the host, but you can still read past conversations.</>
-                : <>The exchange date (<b>{fmtDate(room.exchange_date)}</b>) has passed, so messaging is closed for everyone, including the host. You can still read your previous conversations.</>}</span>
+                ? <>Messaging stays open until the end of <b>{fmtDate(room.exchange_date)}</b>. After that it will be closed. </>
+                : <>The exchange date (<b>{fmtDate(room.exchange_date)}</b>) has passed, so messaging is closed.</>}</span>
             </p>
           )}
 
@@ -228,7 +228,7 @@ export default function Room() {
                   <h2>Participants</h2>
                   <span className="chip">{members.length}</span>
                 </div>
-                <ul className="members">
+                <ul className={'members' + (members.length > 3 ? ' scroll' : '')} ref={listRef}>
                   {members.map((m) => (
                     <li key={m.member_id} className="member">
                       <span className="mav">{initials(m.member_name)}</span>
@@ -245,7 +245,9 @@ export default function Room() {
               {isAdmin && waiting && (
                 <section className="panel o-start">
                   <div className="sec-head"><span className="sec-ico">{ICONS.gift}</span><h2>Ready to draw names?</h2></div>
-                  <p>Starting locks the room and everyone's wishlists, and it cannot be undone.</p>
+                  <p className="sec-sub">
+                    {members.length} participant{members.length === 1 ? '' : 's'} joined. Starting locks the room and everyone's wishlists, and it cannot be undone.
+                  </p>
                   <button className="btn btn-red btn-3d btn-block" disabled={members.length < 2} onClick={() => setConfirming(true)}>Start the game</button>
                   {members.length < 2 && <p className="meta" style={{ marginTop: '.6rem' }}>You need at least 2 participants to start.</p>}
                 </section>
@@ -274,15 +276,12 @@ export default function Room() {
                   <>
                     <section className="panel o-invite">
                       <div className="sec-head"><span className="sec-ico">{ICONS.mail}</span><h2>Invitation link</h2></div>
-                      {token ? (
                         <div className="invite">
-                          <input readOnly aria-label="Invitation link" value={inviteUrl(token)} onFocus={(e) => e.target.select()} />
-                          <button className="btn btn-red" onClick={copy}>{copied ? 'Copied' : 'Copy link'}</button>
-                        </div>
-                      ) : (
-                        <p className="sec-sub">For security, the link is only shown right after it is created. Regenerate to get a new one to share.</p>
-                      )}
-                      <button className="btn btn-ghost" style={{ marginTop: '.8rem' }} onClick={regenerate}>Regenerate link</button>
+                        {token && <input readOnly aria-label="Invitation link" value={inviteUrl(token)} onFocus={(e) => e.target.select()} />}
+                        {token && <button type="button" className="ibtn red" onClick={copy} aria-label="Copy invitation link" title={copied ? 'Copied' : 'Copy link'}>{copied ? ICONS.check : ICONS.copy}</button>}
+                        <button type="button" className="ibtn" onClick={regenerate} aria-label="Generate a new invitation link" title="Regenerate link">{ICONS.refresh}</button>
+                      </div>
+                      {!token && <p className="sec-sub" style={{ marginTop: '.7rem' }}>For security, the link is only shown right after it is created. Use the refresh icon to generate a new one to share.</p>}
                     </section>
 
                     <section className="panel o-settings">
@@ -307,7 +306,14 @@ export default function Room() {
               </div>
             </Modal>
           )}
-
+          {endedOk && (
+            <Modal title="Game ended" titleId="ended-title" onClose={() => setEndedOk(false)}>
+              <p>The game has ended successfully. Thanks for spreading the joy! You can now create a new room whenever you like.</p>
+              <div className="modal-actions">
+                <button type="button" className="btn btn-red" onClick={() => setEndedOk(false)}>OK</button>
+              </div>
+            </Modal>
+          )}
           {endOpen && (
             <Modal title="End this game?" titleId="end-title" busy={ending} onClose={() => setEndOpen(false)}>
               <p>The room will close and nobody else can join. This can't be undone.</p>
