@@ -304,8 +304,8 @@ export default function Room() {
 
           {isAdmin && (
             <section className="rm-danger" aria-label="Game controls">
-              {!ended && <button type="button" className="btn btn-ghost" onClick={() => setEndOpen(true)}>{ICONS.flag}End game</button>}
-              <button type="button" className="btn btn-danger" onClick={() => setDelOpen(true)}>{ICONS.trash}Delete game</button>
+              {!ended && <button type="button" className="btn btn-ghost" onClick={() => setEndOpen(true)}>End game</button>}
+              <button type="button" className="btn btn-danger" onClick={() => setDelOpen(true)}>Delete game</button>
             </section>
           )}
 

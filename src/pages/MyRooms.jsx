@@ -18,19 +18,35 @@ export default function MyRooms() {
   const [deleting, setDeleting] = useState(false)
   useCapHeight(listRef, 3, true, [rooms?.length])
 
-  const load = useCallback(() => supabase.from('rooms')
-    .select('id,room_name,status,admin_id,currency,minimum_budget,maximum_budget')
-    .order('created_at', { ascending: false })
-    .then(({ data, error: err }) => (
-      err
-        ? (!/fetch|network/i.test(err.message || '') && setError('Could not load your rooms. Please refresh.'))
-        : (setRooms(data), setError(''))
-    )), [])
+  const load = useCallback(async () => {
+    try {
+      const [r, h] = await Promise.all([
+        supabase.from('rooms')
+          .select('id,room_name,status,admin_id,currency,minimum_budget,maximum_budget')
+          .order('created_at', { ascending: false }),
+        supabase.from('hidden_rooms').select('room_id'),        // rooms this person removed from their own list
+      ])
+      if (r.error) { if (!/fetch|network/i.test(r.error.message || '')) setError('Could not load your rooms. Please refresh.'); return }
+      const hidden = new Set(h.error ? [] : (h.data || []).map((x) => x.room_id))
+      setRooms((r.data || []).filter((x) => !hidden.has(x.id)))
+      setError('')
+    } catch { /* dropped connection: keep what is on screen, the poll retries */ }
+  }, [])
 
-  async function confirmDelete() {
+  const isHost = (r) => r.admin_id === user?.id
+  const canRemove = (r) => isHost(r) || r.status === 'completed'    // players can tidy up finished games only
+
+  async function confirmRemove() {
+    const r = target
     setDeleting(true); setError('')
-    try { await deleteRoom(target.id); setRooms((rs) => rs.filter((r) => r.id !== target.id)); setTarget(null) }
-    catch (e) { setError(e.message); setTarget(null) }
+    try {
+      if (isHost(r)) await deleteRoom(r.id)                          // host: permanent, for everyone
+      else {                                                         // player: only hides it from their own list
+        const { error: err } = await supabase.from('hidden_rooms').insert({ user_id: user.id, room_id: r.id })
+        if (err) throw new Error('Could not remove this room. Please try again.')
+      }
+      setRooms((rs) => rs.filter((x) => x.id !== r.id)); setTarget(null)
+    } catch (e) { setError(e.message); setTarget(null) }
     finally { setDeleting(false) }
   }
 
@@ -61,25 +77,31 @@ export default function MyRooms() {
                     <b>{r.room_name}</b>
                     <span>{money(r.minimum_budget, (r.currency || 'INR').trim())} to {money(r.maximum_budget, (r.currency || 'INR').trim())}</span>
                     <div className="mr-tags">
-                      <span className="chip">{r.admin_id === user?.id ? 'Admin' : 'Participant'}</span>
+                      <span className="chip">{isHost(r) ? 'Admin' : 'Participant'}</span>
                       <span className={'chip' + (r.status === 'completed' ? '' : ' ok')}>{STATUS[r.status]}</span>
                     </div>
                   </div>
                   {ICONS.arrow}
                 </Link>
-                {r.admin_id === user?.id && (
-                  <button type="button" className="mr-del" onClick={() => setTarget(r)} aria-label={'Delete ' + r.room_name} title="Delete room">{ICONS.trash}</button>
-                )}
+                <button
+                  type="button" className="mr-del" disabled={!canRemove(r)} onClick={() => setTarget(r)}
+                  aria-label={(isHost(r) ? 'Delete ' : 'Remove ') + r.room_name}
+                  title={isHost(r) ? 'Delete room' : canRemove(r) ? 'Remove from my list' : 'You can remove this once the game has ended'}
+                >{ICONS.trash}</button>
               </li>
             ))}
           </ul>
         )}
       </section>
       {target && (
-        <Modal title="Delete this room?" titleId="mr-del-title" busy={deleting} onClose={() => setTarget(null)}>
-          <p><b>"{target.room_name}"</b> will be deleted permanently for everyone: its participants, the draw and all anonymous messages. This can't be undone.</p>
+        <Modal title={isHost(target) ? 'Delete this room?' : 'Remove this room from your list?'} titleId="mr-del-title" busy={deleting} onClose={() => setTarget(null)}>
+          {isHost(target)
+            ? <p><b>"{target.room_name}"</b> will be deleted permanently for everyone: its participants, the draw and all anonymous messages. This can't be undone.</p>
+            : <p><b>"{target.room_name}"</b> will disappear from your list only. Other participants and the host are not affected.</p>}
           <div className="modal-actions">
-            <button type="button" className="btn btn-danger solid" onClick={confirmDelete} disabled={deleting}>{deleting ? 'Deleting...' : 'Yes, delete forever'}</button>
+            <button type="button" className="btn btn-danger solid" onClick={confirmRemove} disabled={deleting}>
+              {deleting ? 'Working...' : isHost(target) ? 'Yes, delete forever' : 'Yes, remove'}
+            </button>
             <button type="button" className="btn btn-ghost" onClick={() => setTarget(null)} disabled={deleting}>Cancel</button>
           </div>
         </Modal>
