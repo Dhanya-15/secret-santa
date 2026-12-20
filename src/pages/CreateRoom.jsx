@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import { useAuth } from '../AuthContext'
+import { hasWishlist } from '../lib/profile'
 import { createRoom, symbolOf } from '../lib/rooms'
 import { useMedia } from '../lib/live'
 import Shell from '../components/Shell'
@@ -13,6 +15,8 @@ const todayStr = () => { const d = new Date(); return d.getFullYear() + '-' + St
 
 export default function CreateRoom() {
   const nav = useNavigate()
+  const { user } = useAuth()
+  const [needWish, setNeedWish] = useState(false)
   const wide = useMedia('(min-width: 861px)')
   const [f, setF] = useState({ name: '', currency: 'INR', min: '100', max: '1000', date: '' })
   const [error, setError] = useState('')
@@ -22,7 +26,7 @@ export default function CreateRoom() {
 
   async function submit(e) {
     e.preventDefault()
-    setError('')
+    setError(''); setNeedWish(false)
     const min = Number(f.min), max = Number(f.max)
     if (f.name.trim().length < 2) return setError('Give your group a name (at least 2 characters).')
     const bad = budgetError(f.min, f.max)
@@ -31,6 +35,7 @@ export default function CreateRoom() {
     if (f.date < todayStr()) return setError('The exchange date cannot be in the past.')
     setBusy(true)
     try {
+      if (!(await hasWishlist(user.id).catch(() => true))) { setNeedWish(true); setBusy(false); return }
       nav('/rooms/' + (await createRoom({ name: f.name.trim(), min, max, date: f.date, currency: f.currency })))
     } catch (err) {
       setError(err.message)
@@ -43,9 +48,9 @@ export default function CreateRoom() {
       <Art.Defs />
       <div className="cr">
         <aside className="cr-side">
-          <p className="script">Start celebrating</p>
+          <p className="script">Start a celebration</p>
           <h1>Create a room</h1>
-          <p className="meta">You are the host. Get a private link to invite your friends.</p>
+          <p className="meta">You become the host. After this step you get a private link to invite your friends.</p>
           {wide && <div className="art" aria-hidden="true"><Real3D variant="open" /></div>}
         </aside>
 
@@ -57,8 +62,15 @@ export default function CreateRoom() {
               <Field label="Minimum budget" icon={sym} type="number" min="100" step="1" inputMode="numeric" placeholder="100" value={f.min} onChange={set('min')} />
               <Field label="Maximum budget" icon={sym} type="number" min="100" step="1" inputMode="numeric" placeholder="100" value={f.max} onChange={set('max')} />
             </div>
-            <Field label="Gift exchange date" req labelExtra={<ExchangeDateInfo />} icon="calendar" placeholder="Select exchange date" type="date" min={todayStr()} value={f.date} onChange={set('date')} />
+            <Field label="Gift exchange date" req labelExtra={<ExchangeDateInfo />} icon="calendar" type="date" placeholder="Select exchange date" min={todayStr()} value={f.date} onChange={set('date')} />
             <Notice>{error}</Notice>
+            {needWish && (
+              <div className="wish-gate" role="note">
+                <b>Add your wishlist first</b>
+                <p>You need at least one wishlist item to create or join a game, so your Secret Santa knows what to get you.</p>
+                <Link className="btn btn-red" to="/profile" state={{ returnTo: '/create-room' }}>Add my wishlist</Link>
+              </div>
+            )}
             <button className="btn btn-red btn-3d btn-block" disabled={busy}>{busy ? 'Creating...' : 'Create Room'}</button>
           </form>
         </section>

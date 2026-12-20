@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../AuthContext'
 import * as db from '../lib/profile'
 import Shell from '../components/Shell'
@@ -14,6 +15,17 @@ const initials = (name = '') =>
   name.split(' ').filter(Boolean).slice(0, 2).map((s) => s[0].toUpperCase()).join('') || '?'
 const norm = (s = '') => s.trim().replace(/\s+/g, ' ').toLowerCase()
 const itemsLabel = (n) => `${n} ${n === 1 ? 'item' : 'items'}`
+
+// A labelled on/off switch used for the "share with my Secret Santa" choices
+function ShareSwitch({ checked, disabled, onChange, title, text }) {
+  return (
+    <label className={'switch-row' + (disabled ? ' off' : '')}>
+      <input type="checkbox" checked={checked && !disabled} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
+      <span className="switch" aria-hidden="true" />
+      <span className="switch-txt"><b>{title}</b><small>{text}</small></span>
+    </label>
+  )
+}
 
 function WishRow({ n, item, locked, onSave, onRemove }) {
   const [text, setText] = useState(item.item_name)
@@ -38,7 +50,8 @@ function WishRow({ n, item, locked, onSave, onRemove }) {
 
 export default function Profile() {
   const { user } = useAuth()
-  const [form, setForm] = useState({ name: '', address: '', phone: '', share: false })
+  const { state } = useLocation()
+  const [form, setForm] = useState({ name: '', address: '', phone: '', sharePhone: false, shareAddress: false })
   const [orig, setOrig] = useState(null)
   const [wishes, setWishes] = useState([])
   const [locked, setLocked] = useState(false)
@@ -49,28 +62,28 @@ export default function Profile() {
   const [wMsg, setWMsg] = useState('')
 
   useEffect(() => {
-    Promise.all([db.getProfile(user.id), db.getWishlist(user.id), db.isWishlistLocked(), db.getPhone(user.id)])
+    Promise.all([db.getProfile(user.id), db.getWishlist(user.id), db.isWishlistLocked(), db.getContact(user.id)])
       .then(([p, w, l, ph]) => {
-        const v = { name: p.full_name, address: p.address, phone: ph.phone, share: ph.share }
+        const v = { name: p.full_name, address: p.address || '', phone: ph.phone, sharePhone: ph.sharePhone, shareAddress: ph.shareAddress }
         setForm(v); setOrig(v); setWishes(w); setLocked(l)
       })
       .catch((e) => setPMsg({ kind: 'error', text: e.message }))
       .finally(() => setLoaded(true))
   }, [user.id])
 
-  const dirty = orig && (form.name.trim() !== orig.name || form.address.trim() !== orig.address || db.cleanPhone(form.phone) !== orig.phone || form.share !== orig.share)
+  const dirty = orig && (form.name.trim() !== orig.name || form.address.trim() !== orig.address || db.cleanPhone(form.phone) !== orig.phone || form.sharePhone !== orig.sharePhone || form.shareAddress !== orig.shareAddress)
 
   async function saveProfile(e) {
     e.preventDefault()
     if (form.name.trim().length < 2) return setPMsg({ kind: 'error', text: 'Enter your full name.' })
-    if (form.address.trim().length < 10) return setPMsg({ kind: 'error', text: 'Enter your complete delivery address.' })
+    if (form.address.trim() && form.address.trim().length < 10) return setPMsg({ kind: 'error', text: 'Enter your complete address (house, street, city, PIN), or leave it empty.' })
     if (!db.phoneOk(db.cleanPhone(form.phone))) return setPMsg({ kind: 'error', text: 'Enter a valid mobile number (7 to 15 digits), or leave it empty.' })
     setSaving(true)
     try {
       await db.saveProfile(user.id, form)
-      const phone = db.cleanPhone(form.phone), share = phone ? form.share : false
-      if (phone !== orig.phone || share !== orig.share) await db.savePhone(user.id, form.phone, share)
-      const v = { name: form.name.trim(), address: form.address.trim(), phone, share }
+      const phone = db.cleanPhone(form.phone), address = form.address.trim()
+      const v = { name: form.name.trim(), address, phone, sharePhone: phone ? form.sharePhone : false, shareAddress: address ? form.shareAddress : false }
+      if (phone !== orig.phone || v.sharePhone !== orig.sharePhone || v.shareAddress !== orig.shareAddress) await db.saveContact(user.id, v)
       setForm(v); setOrig(v)
       setPMsg({ kind: 'ok', text: 'Saved' })
     } catch (err) { setPMsg({ kind: 'error', text: err.message }) }
@@ -111,28 +124,34 @@ export default function Profile() {
           </div>
         </section>
 
+        {state?.returnTo && (
+          <p className="pf-return">
+            {wishes.length > 0
+              ? <>Your wishlist is ready. <Link className="btn btn-red btn-sm" to={state.returnTo}>Continue to the game</Link></>
+              : <>Add at least one wishlist item below to continue to the game.</>}
+          </p>
+        )}
+
         <div className="pf-grid">
           <section className="panel">
             <div className="sec-head">
               <span className="sec-ico">{ICONS.user}</span>
               <h2>Personal details</h2>
             </div>
-            <p className="sec-sub">Only your Secret Santa sees your address, and only after names are drawn.</p>
+            <p className="sec-sub">Your address and mobile number are optional and private. Your Secret Santa sees them only if you choose to share them, and only after names are drawn.</p>
             <form onSubmit={saveProfile} noValidate>
               <Field label="Full name" icon="user" placeholder="Your full name" autoComplete="name"
                 value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-              <Field label="Delivery address" icon="home" multiline rows={3} placeholder="House, street, city, PIN" autoComplete="street-address"
+              <Field label="Delivery address (optional)" icon="home" multiline rows={3} placeholder="House, street, city, PIN" autoComplete="street-address"
                 value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
+              <ShareSwitch checked={form.shareAddress} disabled={!form.address.trim()} onChange={(v) => setForm({ ...form, shareAddress: v })}
+                title="Share my address with my Secret Santa"
+                text="Off by default. If you turn it on, only the person who draws you sees it, and only after names are drawn. If you leave it off, they can ask you in the anonymous chat." />
               <Field label="Mobile number (optional)" icon="phone" type="tel" inputMode="tel" placeholder="e.g. +91 98765 43210" autoComplete="tel"
                 value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
-              <label className={'switch-row' + (form.phone.trim() ? '' : ' off')}>
-                <input type="checkbox" checked={form.share && Boolean(form.phone.trim())} disabled={!form.phone.trim()}
-                  onChange={(e) => setForm({ ...form, share: e.target.checked })} />
-                <span className="switch" aria-hidden="true" />
-                <span className="switch-txt"><b>Share my number with my Secret Santa</b>
-                  <small>Off by default. If you turn it on, only the person who draws you sees it, and only after names are drawn. Nobody else can. You can turn it off any time.</small>
-                </span>
-              </label>
+              <ShareSwitch checked={form.sharePhone} disabled={!form.phone.trim()} onChange={(v) => setForm({ ...form, sharePhone: v })}
+                title="Share my number with my Secret Santa"
+                text="Off by default. If you turn it on, only the person who draws you sees it, and only after names are drawn. Nobody else can. You can turn it off any time." />
               <div className="pf-actions">
                 <button className="btn btn-red" disabled={!dirty || saving}>{saving ? 'Saving...' : 'Save changes'}</button>
                 <Notice kind={pMsg.kind}>{pMsg.text}</Notice>
@@ -148,7 +167,7 @@ export default function Profile() {
             </div>
             {locked
               ? <Notice kind="ok">Locked: a game you are in has started. Your wishlist was saved for your Secret Santa.</Notice>
-              : <p className="sec-sub">Ideas for your Secret Santa. Press Save on a row after editing it.</p>}
+              : <p className="sec-sub"><b>Required to join or create a game:</b> add at least one idea. Press Save on a row after editing it.</p>}
 
             {wishes.length === 0
               ? <div className="wempty">Nothing here yet. Add your first idea below.</div>

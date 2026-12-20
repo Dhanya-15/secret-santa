@@ -1,12 +1,16 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { previewInvite, joinRoom } from '../lib/rooms'
+import { hasWishlist } from '../lib/profile'
+import { useAuth } from '../AuthContext'
 import Shell from '../components/Shell'
 import { Notice } from '../components/AuthShell'
 
 export default function JoinRoom() {
   const { token } = useParams()
   const nav = useNavigate()
+  const { user } = useAuth()
+  const [wish, setWish] = useState(undefined)         // undefined = checking, true / false
   const [info, setInfo] = useState(undefined)   // undefined = loading, null = invalid
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -16,6 +20,8 @@ export default function JoinRoom() {
       .then((r) => (r?.is_member ? nav('/rooms/' + r.r_id, { replace: true }) : setInfo(r)))
       .catch((e) => { setError(e.message); setInfo(null) })
   }, [token, nav])
+
+  useEffect(() => { hasWishlist(user.id).then(setWish).catch(() => setWish(true)) }, [user.id])   // if the check fails, the database decides
 
   async function join() {
     setBusy(true); setError('')
@@ -45,7 +51,14 @@ export default function JoinRoom() {
               ? <Notice>This game has already started, so new players cannot join.</Notice>
               : <>
                   <Notice>{error}</Notice>
-                  <button className="btn btn-red btn-block" onClick={join} disabled={busy}>{busy ? 'Joining…' : 'Join this room'}</button>
+                  {wish === false && (
+                    <div className="wish-gate" role="note">
+                      <b>Add your wishlist first</b>
+                      <p>You need at least one wishlist item to enter a game, so your Secret Santa knows what to get you.</p>
+                      <Link className="btn btn-red" to="/profile" state={{ returnTo: '/room/' + token }}>Add my wishlist</Link>
+                    </div>
+                  )}
+                  <button className="btn btn-red btn-block" onClick={join} disabled={busy || wish !== true}>{busy ? 'Joining…' : 'Join this room'}</button>
                 </>}
           </>
         )}

@@ -59,20 +59,27 @@ export async function removeWish(id) {
   if (!data.length) throw new Error(LOCKED)
 }
 
-// ---- Optional mobile number: kept in its own table that only the owner can read or write.
-// It reaches another person only through get_my_assignment, and only if the owner switched sharing on.
+// ---- Private contact details (mobile number + sharing choices), in a table only the owner can read or write.
+// Another person only ever receives them through get_my_assignment, and only if the owner chose to share.
 export const cleanPhone = (s = '') => s.replace(/[\s\-()]/g, '')
 export const phoneOk = (s) => s === '' || /^\+?[0-9]{7,15}$/.test(s)
 
-export async function getPhone(id) {
-  const { data, error } = await supabase.from('profile_contacts').select('phone,share_with_santa').eq('user_id', id).maybeSingle()
-  return error ? { phone: '', share: false }   // fails soft so the profile still loads before the SQL is run
-    : { phone: data?.phone ?? '', share: Boolean(data?.share_with_santa) }
+export async function getContact(id) {
+  const { data, error } = await supabase.from('profile_contacts').select('phone,share_with_santa,share_address').eq('user_id', id).maybeSingle()
+  return error ? { phone: '', sharePhone: false, shareAddress: false }   // fails soft so the profile still loads before the SQL is run
+    : { phone: data?.phone ?? '', sharePhone: Boolean(data?.share_with_santa), shareAddress: Boolean(data?.share_address) }
 }
-export async function savePhone(id, phone, share = false) {
-  const value = cleanPhone(phone)
-  const { error } = value
-    ? await supabase.from('profile_contacts').upsert({ user_id: id, phone: value, share_with_santa: Boolean(share), updated_at: new Date().toISOString() })
-    : await supabase.from('profile_contacts').delete().eq('user_id', id)
+export async function saveContact(id, { phone, sharePhone, shareAddress }) {
+  const { error } = await supabase.from('profile_contacts').upsert({
+    user_id: id, phone: phone || null, share_with_santa: Boolean(phone && sharePhone), share_address: Boolean(shareAddress),
+    updated_at: new Date().toISOString(),
+  })
   if (error) throw new Error(/check constraint/i.test(error.message) ? 'Enter a valid mobile number (7 to 15 digits).' : friendly(error.message))
+}
+
+// A wishlist (at least one item) is needed to join or create a game. The database enforces it too.
+export async function hasWishlist(id) {
+  const { count, error } = await supabase.from('wishlists').select('id', { count: 'exact', head: true }).eq('user_id', id)
+  if (error) throw new Error(friendly(error.message))
+  return (count ?? 0) > 0
 }

@@ -71,7 +71,12 @@ export default function Assignment() {
           <div className="rv-body">
             <section className="rv-block">
               <span className="rv-ico">{ICONS.home}</span>
-              <div><small>Delivery address</small><p style={{ whiteSpace: 'pre-line' }}>{data.recipient_address}</p></div>
+              <div>
+                <small>Delivery address</small>
+                {data.recipient_address?.trim()
+                  ? <p style={{ whiteSpace: 'pre-line' }}>{data.recipient_address}</p>
+                  : <p className="rv-muted">Not shared. You can ask them in the anonymous chat.</p>}
+              </div>
             </section>
 
             {data.recipient_phone && (

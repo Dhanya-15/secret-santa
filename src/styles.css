@@ -1349,3 +1349,10 @@ html.xs-lock .gl3d-btn{width:min(22rem,88%,40dvh)}
 .switch-txt small{display:block;margin-top:.15rem;font-size:.78rem;line-height:1.45;color:#5c6f63}
 .rv-block a{color:#0D513C;font-weight:600;text-decoration:none}
 .rv-block a:hover{text-decoration:underline}
+
+/* ---- v10: optional address, wishlist-to-enter gate ---- */
+.rv-muted{color:#5c6f63;font-style:italic}
+.wish-gate{display:grid;gap:.4rem;justify-items:start;margin:0 0 1rem;padding:1rem 1.2rem;border-radius:1.1rem;background:#FFF3D6;border:1px solid rgba(213,173,89,.8)}
+.wish-gate b{color:#183D30;font-size:1rem}
+.wish-gate p{margin:0;font-size:.9rem;line-height:1.5;color:#5c4a14}
+.pf-return{display:flex;flex-wrap:wrap;align-items:center;gap:.7rem;margin:0 0 1rem;padding:.8rem 1.1rem;border-radius:1.1rem;background:#FFF3D6;border:1px solid rgba(213,173,89,.8);color:#5c4a14;font-size:.92rem}
