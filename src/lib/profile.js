@@ -43,8 +43,7 @@ export async function addWish(userId, text) {
     .insert({ user_id: userId, item_name: text.trim() }).select('id,item_name').single()
   let r = await insert()
   if (r.error && /foreign key/i.test(r.error.message)) { await ensure(); r = await insert() }
-  if (r.error && /duplicate key|unique/i.test(r.error.message)) throw new Error('That item is already on your wishlist.')
-  return ok(r)
+  return ok(r)                                   // a duplicate becomes "That item is already on your wishlist."
 }
 
 // Row-level security hides locked rows silently, so an empty result means "locked"
@@ -58,4 +57,21 @@ export async function editWish(id, text) {
 export async function removeWish(id) {
   const data = ok(await supabase.from('wishlists').delete().eq('id', id).select('id'))
   if (!data.length) throw new Error(LOCKED)
+}
+
+// ---- Optional mobile number: kept in its own table that only the owner can read or write.
+// It is never returned by any room, participant, assignment or chat query.
+export const cleanPhone = (s = '') => s.replace(/[\s\-()]/g, '')
+export const phoneOk = (s) => s === '' || /^\+?[0-9]{7,15}$/.test(s)
+
+export async function getPhone(id) {
+  const { data, error } = await supabase.from('profile_contacts').select('phone').eq('user_id', id).maybeSingle()
+  return error ? '' : data?.phone ?? ''      // fails soft so the profile still loads before the SQL is run
+}
+export async function savePhone(id, phone) {
+  const value = cleanPhone(phone)
+  const { error } = value
+    ? await supabase.from('profile_contacts').upsert({ user_id: id, phone: value, updated_at: new Date().toISOString() })
+    : await supabase.from('profile_contacts').delete().eq('user_id', id)
+  if (error) throw new Error(/check constraint/i.test(error.message) ? 'Enter a valid mobile number (7 to 15 digits).' : friendly(error.message))
 }

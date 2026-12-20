@@ -1108,8 +1108,6 @@ h1,h2,h3{font-weight:700;letter-spacing:-.015em}
 .rm-col{display:grid;gap:1.2rem;align-content:start;min-width:0}
 @media (max-width:900px){
   .rm-grid{grid-template-columns:minmax(0,1fr)}
-  .rm-col{display:contents}
-  .o-people{order:1}.o-invite{order:2}.o-settings{order:3}.o-start{order:4}.o-end{order:5}
 }
 .status-pill{display:inline-flex;align-items:center;gap:.5rem;padding:.28rem .9rem;border-radius:999px;border:1px solid;font:600 .8rem/1.2 var(--sans)}
 .status-pill::before{content:"";width:.55rem;height:.55rem;border-radius:50%;background:currentColor;box-shadow:0 0 0 3px rgba(255,255,255,.08)}
@@ -1310,3 +1308,30 @@ html.xs-lock .gl3d-btn{width:min(22rem,88%,40dvh)}
 .ld-bar{width:min(14rem,60vw);height:.35rem;border-radius:999px;background:rgba(255,248,233,.15);overflow:hidden}
 .ld-bar span{display:block;width:40%;height:100%;border-radius:inherit;background:linear-gradient(90deg,transparent,#F4DC9A,transparent);animation:ldbar 1.4s ease-in-out infinite}
 @keyframes ldbar{from{transform:translateX(-120%)}to{transform:translateX(320%)}}
+
+/* ---- v7 fixes ---- */
+/* Room: the order in the code is the order on screen, so End/Delete stay at the very bottom */
+.rm>*{order:0}
+.rm-danger .btn{white-space:nowrap}
+@media (max-width:700px){
+  .rm-danger{flex-wrap:nowrap;gap:.6rem;margin-top:.6rem}
+  .rm-danger .btn{flex:1 1 0;min-width:0;padding-inline:.7rem;font-size:.9rem;gap:.4rem}
+  .rm-danger .btn svg{width:1rem;height:1rem;flex:none}
+}
+
+/* Dashboard (laptop): both action controls share one width and sit centred with even space either side */
+@media (min-width:721px){
+  .hcard .hc-cta,.hcard .joinbar{width:min(100%,24rem);max-width:100%;box-sizing:border-box;margin:0;justify-self:center;transform:none}
+  .hcard .hc-cta{min-width:0;justify-content:center}
+}
+
+/* Profile: wishlist card keeps the Personal details height and scrolls inside */
+.field-hint{margin:.1rem .4rem .9rem;font-size:.78rem;line-height:1.45;color:#5c6f63}
+@media (min-width:861px){
+  .pf-grid{align-items:stretch}
+  .pf-wish{height:0;min-height:100%;display:flex;flex-direction:column}
+  .pf-wish>*{flex:none}
+  .pf-wish .wlist,.pf-wish .wempty{flex:1 1 auto;min-height:0}
+  .pf-wish .wlist{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-right:.3rem}
+}
+@media (max-width:860px){.pf-wish .wlist{max-height:20rem;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}}

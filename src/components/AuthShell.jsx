@@ -24,6 +24,7 @@ export const ICONS = {
   refresh: svg(<><path d="M20 11a8 8 0 0 0-14-4L4 9" /><path d="M4 4v5h5" /><path d="M4 13a8 8 0 0 0 14 4l2-2" /><path d="M20 20v-5h-5" /></>),
   check: svg(<path d="M5 12.5l4.5 4.5L19 7.5" />),
   trash: svg(<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />),
+  phone: svg(<><rect x="7" y="2.5" width="10" height="19" rx="2.5" /><path d="M11 18.5h2" /></>),
 }
 
 Object.assign(ICONS, {

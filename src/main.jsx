@@ -16,6 +16,7 @@ import Assignment from './pages/Assignment'
 import Messages from './pages/Messages'
 import MyRooms from './pages/MyRooms'
 import Loader from './components/Loader'
+import ErrorBoundary from './components/ErrorBoundary'
 import './styles.css'
 
 // Chrome's "Desktop site" draws a phone about 980px wide, then zooms out.
@@ -27,6 +28,12 @@ const syncDesktopMode = () => {
 }
 syncDesktopMode()
 window.addEventListener('resize', syncDesktopMode)
+
+// A new boundary per page, so a crash on one page never blanks the others
+function Guarded({ children }) {
+  const { pathname } = useLocation()
+  return <ErrorBoundary key={pathname}>{children}</ErrorBoundary>
+}
 
 function Gate({ need, children }) {
   const { session, loading, hold } = useAuth()
@@ -41,22 +48,24 @@ function Gate({ need, children }) {
 createRoot(document.getElementById('root')).render(
   <BrowserRouter>
     <AuthProvider>
-      <Routes>
-        <Route path="/" element={<Landing />} />
-        <Route path="/register" element={<Gate><Register /></Gate>} />
-        <Route path="/login" element={<Gate><Login /></Gate>} />
-        <Route path="/forgot-password" element={<Gate><ForgotPassword /></Gate>} />
-        <Route path="/reset-password" element={<ResetPassword />} />
-        <Route path="/dashboard" element={<Gate need><Dashboard /></Gate>} />
-        <Route path="/create-room" element={<Gate need><CreateRoom /></Gate>} />
-        <Route path="/room/:token" element={<Gate need><JoinRoom /></Gate>} />
-        <Route path="/rooms/:id" element={<Gate need><Room /></Gate>} />
-        <Route path="/profile" element={<Gate need><Profile /></Gate>} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-        <Route path="/assignment/:id" element={<Gate need><Assignment /></Gate>} />
-        <Route path="/messages/:id" element={<Gate need><Messages /></Gate>} />
-        <Route path="/my-rooms" element={<Gate need><MyRooms /></Gate>} />
-      </Routes>
+      <Guarded>
+        <Routes>
+          <Route path="/" element={<Landing />} />
+          <Route path="/register" element={<Gate><Register /></Gate>} />
+          <Route path="/login" element={<Gate><Login /></Gate>} />
+          <Route path="/forgot-password" element={<Gate><ForgotPassword /></Gate>} />
+          <Route path="/reset-password" element={<ResetPassword />} />
+          <Route path="/dashboard" element={<Gate need><Dashboard /></Gate>} />
+          <Route path="/create-room" element={<Gate need><CreateRoom /></Gate>} />
+          <Route path="/room/:token" element={<Gate need><JoinRoom /></Gate>} />
+          <Route path="/rooms/:id" element={<Gate need><Room /></Gate>} />
+          <Route path="/profile" element={<Gate need><Profile /></Gate>} />
+          <Route path="/assignment/:id" element={<Gate need><Assignment /></Gate>} />
+          <Route path="/messages/:id" element={<Gate need><Messages /></Gate>} />
+          <Route path="/my-rooms" element={<Gate need><MyRooms /></Gate>} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </Guarded>
     </AuthProvider>
   </BrowserRouter>
 )

@@ -38,7 +38,7 @@ function WishRow({ n, item, locked, onSave, onRemove }) {
 
 export default function Profile() {
   const { user } = useAuth()
-  const [form, setForm] = useState({ name: '', address: '' })
+  const [form, setForm] = useState({ name: '', address: '', phone: '' })
   const [orig, setOrig] = useState(null)
   const [wishes, setWishes] = useState([])
   const [locked, setLocked] = useState(false)
@@ -49,25 +49,27 @@ export default function Profile() {
   const [wMsg, setWMsg] = useState('')
 
   useEffect(() => {
-    Promise.all([db.getProfile(user.id), db.getWishlist(user.id), db.isWishlistLocked()])
-      .then(([p, w, l]) => {
-        const v = { name: p.full_name, address: p.address }
+    Promise.all([db.getProfile(user.id), db.getWishlist(user.id), db.isWishlistLocked(), db.getPhone(user.id)])
+      .then(([p, w, l, ph]) => {
+        const v = { name: p.full_name, address: p.address, phone: ph }
         setForm(v); setOrig(v); setWishes(w); setLocked(l)
       })
       .catch((e) => setPMsg({ kind: 'error', text: e.message }))
       .finally(() => setLoaded(true))
   }, [user.id])
 
-  const dirty = orig && (form.name.trim() !== orig.name || form.address.trim() !== orig.address)
+  const dirty = orig && (form.name.trim() !== orig.name || form.address.trim() !== orig.address || db.cleanPhone(form.phone) !== orig.phone)
 
   async function saveProfile(e) {
     e.preventDefault()
     if (form.name.trim().length < 2) return setPMsg({ kind: 'error', text: 'Enter your full name.' })
     if (form.address.trim().length < 10) return setPMsg({ kind: 'error', text: 'Enter your complete delivery address.' })
+    if (!db.phoneOk(db.cleanPhone(form.phone))) return setPMsg({ kind: 'error', text: 'Enter a valid mobile number (7 to 15 digits), or leave it empty.' })
     setSaving(true)
     try {
       await db.saveProfile(user.id, form)
-      const v = { name: form.name.trim(), address: form.address.trim() }
+      if (db.cleanPhone(form.phone) !== orig.phone) await db.savePhone(user.id, form.phone)
+      const v = { name: form.name.trim(), address: form.address.trim(), phone: db.cleanPhone(form.phone) }
       setForm(v); setOrig(v)
       setPMsg({ kind: 'ok', text: 'Saved' })
     } catch (err) { setPMsg({ kind: 'error', text: err.message }) }
@@ -103,13 +105,13 @@ export default function Profile() {
               <span className="chip">{ICONS.gift}{itemsLabel(wishes.length)}</span>
               {locked
                 ? <span className="chip lock">{ICONS.lock}Wishlist locked</span>
-                : <span className="chip ok">Tap to edit</span>}
+                : <span className="chip ok">Open to edit</span>}
             </div>
           </div>
         </section>
 
         <div className="pf-grid">
-          <section className="panel pf-wish">
+          <section className="panel">
             <div className="sec-head">
               <span className="sec-ico">{ICONS.user}</span>
               <h2>Personal details</h2>
@@ -120,6 +122,9 @@ export default function Profile() {
                 value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
               <Field label="Delivery address" icon="home" multiline rows={3} placeholder="House, street, city, PIN" autoComplete="street-address"
                 value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
+              <Field label="Mobile number (optional)" icon="phone" type="tel" inputMode="tel" placeholder="e.g. +91 98765 43210" autoComplete="tel"
+                value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+              <p className="field-hint">Private. It is never shown to other participants. If a delivery needs a contact number, you can share it yourself in the anonymous chat.</p>
               <div className="pf-actions">
                 <button className="btn btn-red" disabled={!dirty || saving}>{saving ? 'Saving...' : 'Save changes'}</button>
                 <Notice kind={pMsg.kind}>{pMsg.text}</Notice>
@@ -127,7 +132,7 @@ export default function Profile() {
             </form>
           </section>
 
-          <section className="panel">
+          <section className="panel pf-wish">
             <div className="sec-head">
               <span className="sec-ico">{ICONS.gift}</span>
               <h2>My wishlist</h2>

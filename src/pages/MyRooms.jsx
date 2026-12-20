@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../AuthContext'
 import { usePoll } from '../lib/live'
+import { STATUS, money, deleteRoom } from '../lib/rooms'
 import { useCapHeight } from '../lib/useCap'
 import Shell from '../components/Shell'
 import { ICONS, Notice } from '../components/AuthShell'
@@ -25,6 +26,7 @@ export default function MyRooms() {
         ? (!/fetch|network/i.test(err.message || '') && setError('Could not load your rooms. Please refresh.'))
         : (setRooms(data), setError(''))
     )), [])
+
   async function confirmDelete() {
     setDeleting(true); setError('')
     try { await deleteRoom(target.id); setRooms((rs) => rs.filter((r) => r.id !== target.id)); setTarget(null) }
@@ -57,15 +59,15 @@ export default function MyRooms() {
                 <Link to={'/rooms/' + r.id} className="mr-item">
                   <div className="mr-main">
                     <b>{r.room_name}</b>
-                    <span>{money(r.minimum_budget, r.currency.trim())} to {money(r.maximum_budget, r.currency.trim())}</span>
+                    <span>{money(r.minimum_budget, (r.currency || 'INR').trim())} to {money(r.maximum_budget, (r.currency || 'INR').trim())}</span>
                     <div className="mr-tags">
-                      <span className="chip">{r.admin_id === user.id ? 'Admin' : 'Participant'}</span>
+                      <span className="chip">{r.admin_id === user?.id ? 'Admin' : 'Participant'}</span>
                       <span className={'chip' + (r.status === 'completed' ? '' : ' ok')}>{STATUS[r.status]}</span>
                     </div>
                   </div>
                   {ICONS.arrow}
                 </Link>
-                {r.admin_id === user.id && (
+                {r.admin_id === user?.id && (
                   <button type="button" className="mr-del" onClick={() => setTarget(r)} aria-label={'Delete ' + r.room_name} title="Delete room">{ICONS.trash}</button>
                 )}
               </li>
