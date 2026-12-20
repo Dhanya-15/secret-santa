@@ -26,7 +26,11 @@ export default function Register() {
     if (!isConfigured) return setError('Supabase is not configured. Add your keys to .env and restart.')
 
     setBusy(true)
-    holdRedirect(true)   // keep this page on screen until the exit animation finishes
+    try {   // stop before any email is sent if a confirmed account already uses this address
+      const { data: taken, error: chk } = await supabase.rpc('email_exists', { p_email: f.email.trim() })
+      if (!chk && taken) { setBusy(false); return setError('An account with this email already exists. Please log in.') }
+    } catch { /* if the check is unavailable, the signUp result below still catches it */ }
+    holdRedirect(true)   // keep this page on screen while we work   // keep this page on screen until the exit animation finishes
     const { data, error: err } = await supabase.auth.signUp({
       email: f.email.trim(),
       password: f.password,

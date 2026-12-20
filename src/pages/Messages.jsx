@@ -2,7 +2,6 @@ import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { useAuth } from '../AuthContext'
 import * as api from '../lib/messages'
-import { getRoom } from '../lib/rooms'
 import { useMedia } from '../lib/live'
 import Shell from '../components/Shell'
 import Real3D from '../components/Real3D'
@@ -33,7 +32,6 @@ export default function Messages() {
   const [busy, setBusy] = useState(false)
   const [loaded, setLoaded] = useState(false)
   const [open, setOpen] = useState(true)
-  const [status, setStatus] = useState(null)
   const [completed, setCompleted] = useState(false)
   const endRef = useRef(null)
 
@@ -42,7 +40,6 @@ export default function Messages() {
       const [m, u] = await Promise.all([api.getMessages(id, tab), api.unreadCounts(id)])
       setMsgs(m)
       api.messagingOpen(id).then(setOpen).catch(() => {})
-      getRoom(id).then((r) => r && setStatus(r.status)).catch(() => {})
       getRoom(id).then((r) => setCompleted(r?.status === 'completed')).catch(() => {})
       if (u[tab] > 0 && !document.hidden) { await api.markRead(id, tab); u[tab] = 0 }
       setUnread(u); setError('')
@@ -79,7 +76,6 @@ export default function Messages() {
       <Art.Defs />
       <section className="chead">
         <div>
-          {status && <span className={'status-pill ' + (status === 'completed' ? 'off' : 'on')}>{status === 'completed' ? 'Game ended' : 'Active'}</span>}
           <p className="eyebrow">Whisper a little magic</p>
           <h1>Anonymous messages</h1>
           <span className={'gstate ' + (over ? 'over' : 'live')} role="status"><i aria-hidden="true" />{over ? 'Chat Closed' : 'Live'}</span>

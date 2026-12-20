@@ -15,7 +15,7 @@ import Modal from '../components/Modal'
 import ExchangeDateInfo from '../components/ExchangeDateInfo'
 import { Field, CurrencySelect, Notice, ICONS } from '../components/AuthShell'
 import { useCapHeight } from '../lib/useCap'
-import { budgetError } from '../lib/rooms'
+import { budgetError, removeMember, deleteRoom } from '../lib/rooms'
 
 const SHORT = { waiting: 'Waiting for players', started: 'Game in progress', completed: 'Game Has Ended' }
 const NETWORK = /failed to fetch|network|load failed|timed out/i
@@ -77,7 +77,11 @@ export default function Room() {
   const [chatOpen, setChatOpen] = useState(true)
   const [endOpen, setEndOpen] = useState(false)
   const [ending, setEnding] = useState(false)
-  const [endedOk, setEndedOk] = useState(false)
+  const [endedOk, setEndedOk] = useState(null)
+  const [delOpen, setDelOpen] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [removeTarget, setRemoveTarget] = useState(null)
+  const [removing, setRemoving] = useState(false)
   const listRef = useRef(null)
   const seen = useRef(null)
   const prevStatus = useRef(null)
@@ -96,7 +100,11 @@ export default function Room() {
         setToast('The game has started! Opening your gift...')
         setTimeout(() => nav('/assignment/' + id), 2500)
       }
-      if (prev && prev !== 'completed' && r.status === 'completed') setToast('The game has ended.')
+      if (r.status === 'completed') {            // centred pop-up, shown once per person per room
+        let seenIt = false
+        try { seenIt = localStorage.getItem('ended-seen:' + id) === '1'; if (!seenIt) localStorage.setItem('ended-seen:' + id, '1') } catch { /* ignore */ }
+        if (!seenIt) setEndedOk(r.admin_id === user.id ? 'host' : 'player')
+      }
       prevStatus.current = r.status
 
       if (seen.current) {
@@ -114,7 +122,7 @@ export default function Room() {
         retryTimer.current = setTimeout(() => load(), Math.min(2000 * 2 ** tries.current++, 10000))
       } else setError(e.message)
     }
-  }, [id, nav])
+  }, [id, nav, user.id])
 
   useEffect(() => { load(); return () => clearTimeout(retryTimer.current) }, [load])
   const live = useLive(id, load)          // instant pushes, with polling as a safety net
@@ -152,13 +160,27 @@ export default function Room() {
   }
   async function finish() {
     setEnding(true); setError('')
-    try { await endGame(id); await load(); setEndedOk(true) }
+    try { await endGame(id); await load() }
     catch (e) { setError(e.message) }
     finally { setEnding(false); setEndOpen(false) }
   }
-    useCapHeight(listRef, 3, members.length > 3, [members.length, Boolean(room)])
-    const ended = room?.status === 'completed'
+  useCapHeight(listRef, 3, members.length > 3, [members.length, Boolean(room)])
+  const ended = room?.status === 'completed'
   const hasDate = Boolean(room?.exchange_date)
+  const shortDate = (d) => new Date(d + 'T00:00').toLocaleDateString('en-IN', { dateStyle: 'medium' })
+
+  async function doDelete() {
+    setDeleting(true); setError('')
+    try { await deleteRoom(id); nav('/my-rooms', { replace: true }) }
+    catch (e) { setError(e.message); setDelOpen(false); setDeleting(false) }
+  }
+  async function doRemove() {
+    const who = removeTarget
+    setRemoving(true); setError('')
+    try { await removeMember(id, who.member_id); setToast(who.member_name + ' was removed from the room'); await load() }
+    catch (e) { setError(e.message) }
+    finally { setRemoving(false); setRemoveTarget(null) }
+  }
 
   return (
     <Shell wide back={{ to: '/dashboard', label: 'Exit to dashboard' }}>
@@ -184,14 +206,14 @@ export default function Room() {
             <Link className="btn btn-outline btn-sm" to="/profile">Edit my wishlist</Link>
           </section>
 
-                    <section className="rm-facts" aria-label="Room details">
+          <section className="rm-facts" aria-label="Room details">
             <div className="rm-fact" title="Budget">
               <span className="rstat-ico">{ICONS.coin}</span>
               <div><small>Budget</small><b>{money(room.minimum_budget, room.currency)} - {money(room.maximum_budget, room.currency)}</b></div>
             </div>
             <div className="rm-fact" title="Exchange date">
               <span className="rstat-ico">{ICONS.calendar}</span>
-              <div><small>Exchange date</small><b>{hasDate ? fmtDate(room.exchange_date) : 'Not set'}</b></div>
+              <div><small>Exchange date</small><b>{hasDate ? shortDate(room.exchange_date) : 'Not set'}</b></div>
             </div>
           </section>
 
@@ -215,84 +237,77 @@ export default function Room() {
             <p className={'rm-note' + (chatOpen ? '' : ' closed')} role="note">
               <span className="rm-note-ico">{ICONS.info}</span>
               <span className="rm-note-txt">{chatOpen
-                ? <>Messaging stays open until the end of <b>{fmtDate(room.exchange_date)}</b>. After that it will be closed. </>
-                : <>The exchange date (<b>{fmtDate(room.exchange_date)}</b>) has passed, so messaging is closed.</>}</span>
+                ? <>Messaging stays open until the end of <b>{fmtDate(room.exchange_date)}</b>. After that it is switched off for everyone, including the host, but you can still read past conversations.</>
+                : <>The exchange date (<b>{fmtDate(room.exchange_date)}</b>) has passed, so messaging is closed for everyone, including the host. You can still read your previous conversations.</>}</span>
             </p>
           )}
 
-                    <div className={'rm-grid' + (waiting ? '' : ' solo')}>
-            <div className="rm-col">
-              <section className="panel o-people">
-                <div className="sec-head">
-                  <span className="sec-ico">{ICONS.users}</span>
-                  <h2>Participants</h2>
-                  <span className="chip">{members.length}</span>
+          {isAdmin && waiting && (
+            <section className="rm-start">
+              <div className="rm-start-txt">
+                <b>Ready to draw names?</b>
+                <small>{members.length} participant{members.length === 1 ? '' : 's'} joined. Starting locks the room and everyone's wishlists, and it cannot be undone.</small>
+              </div>
+              <button className="btn btn-red btn-3d" disabled={members.length < 2} onClick={() => setConfirming(true)}>Start the game</button>
+              {members.length < 2 && <p className="meta rm-start-hint">You need at least 2 participants to start.</p>}
+            </section>
+          )}
+
+          <section className="panel o-people">
+            <div className="sec-head">
+              <span className="sec-ico">{ICONS.users}</span>
+              <h2>Participants</h2>
+              <span className="chip">{members.length}</span>
+            </div>
+            <ul className={'members' + (members.length > 3 ? ' scroll' : '')} ref={listRef}>
+              {members.map((m) => (
+                <li key={m.member_id} className="member">
+                  <span className="mav">{initials(m.member_name)}</span>
+                  <div className="member-txt">
+                    <b title={m.member_name}>{m.member_name}</b>
+                    <small>{m.member_id === user.id ? 'You' : m.is_admin ? 'Host' : 'Player'}{m.is_admin && <span className="badge">Admin</span>}</small>
+                  </div>
+                  {isAdmin && waiting && !m.is_admin && m.member_id !== user.id && (
+                    <button type="button" className="m-remove" onClick={() => setRemoveTarget(m)} aria-label={'Remove ' + m.member_name} title="Remove from room">{ICONS.trash}</button>
+                  )}
+                </li>
+              ))}
+            </ul>
+            {waiting && members.length < 2 && <p className="meta" style={{ marginTop: '.8rem' }}>Waiting for friends to join. Share the invitation link.</p>}
+          </section>
+
+          {!isAdmin && waiting && (
+            <section className="panel">
+              <div className="sec-head"><span className="sec-ico">{ICONS.gift}</span><h2>Hang tight</h2></div>
+              <p className="sec-sub">The host will draw names once everyone has joined. This page updates by itself, no refresh needed.</p>
+            </section>
+          )}
+
+          {isAdmin && waiting && (
+            <>
+              <section className="panel o-invite">
+                <div className="sec-head"><span className="sec-ico">{ICONS.mail}</span><h2>Invitation link</h2></div>
+                <div className="invite">
+                  {token && <input readOnly aria-label="Invitation link" value={inviteUrl(token)} onFocus={(e) => e.target.select()} />}
+                  {token && <button type="button" className="ibtn red" onClick={copy} aria-label="Copy invitation link" title={copied ? 'Copied' : 'Copy link'}>{copied ? ICONS.check : ICONS.copy}</button>}
+                  <button type="button" className="ibtn" onClick={regenerate} aria-label="Generate a new invitation link" title="Regenerate link">{ICONS.refresh}</button>
                 </div>
-                <ul className={'members' + (members.length > 3 ? ' scroll' : '')} ref={listRef}>
-                  {members.map((m) => (
-                    <li key={m.member_id} className="member">
-                      <span className="mav">{initials(m.member_name)}</span>
-                      <div className="member-txt">
-                        <b title={m.member_name}>{m.member_name}</b>
-                        <small>{m.member_id === user.id ? 'You' : m.is_admin ? 'Host' : 'Player'}{m.is_admin && <span className="badge">Admin</span>}</small>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-                {waiting && members.length < 2 && <p className="meta" style={{ marginTop: '.8rem' }}>Waiting for friends to join. Share the invitation link.</p>}
+                {!token && <p className="sec-sub" style={{ marginTop: '.7rem' }}>For security, the link is only shown right after it is created. Use the refresh icon to generate a new one to share.</p>}
               </section>
 
-              {isAdmin && waiting && (
-                <section className="panel o-start">
-                  <div className="sec-head"><span className="sec-ico">{ICONS.gift}</span><h2>Ready to draw names?</h2></div>
-                  <p className="sec-sub">
-                    {members.length} participant{members.length === 1 ? '' : 's'} joined. Starting locks the room and everyone's wishlists, and it cannot be undone.
-                  </p>
-                  <button className="btn btn-red btn-3d btn-block" disabled={members.length < 2} onClick={() => setConfirming(true)}>Start the game</button>
-                  {members.length < 2 && <p className="meta" style={{ marginTop: '.6rem' }}>You need at least 2 participants to start.</p>}
-                </section>
-              )}
+              <section className="panel o-settings">
+                <div className="sec-head"><span className="sec-ico">{ICONS.coin}</span><h2>Room settings</h2></div>
+                <BudgetForm key={room.id} room={room} />
+              </section>
+            </>
+          )}
 
-              {isAdmin && !ended && (
-                <section className="panel o-end">
-                  <div className="sec-head"><span className="sec-ico">{ICONS.exit}</span><h2>End this game</h2></div>
-                  <p className="sec-sub">
-                    {waiting ? 'Close this room without playing.' : 'Mark the exchange as finished once the gifts have been given.'} Ending it lets you create a new room.
-                  </p>
-                  <button className="btn btn-ghost" onClick={() => setEndOpen(true)}>End game</button>
-                </section>
-              )}
-            </div>
-
-            {waiting && (
-              <div className="rm-col">
-                {!isAdmin && (
-                  <section className="panel o-invite">
-                    <div className="sec-head"><span className="sec-ico">{ICONS.gift}</span><h2>Hang tight</h2></div>
-                    <p className="sec-sub">The host will draw names once everyone has joined. This page updates by itself, no refresh needed.</p>
-                  </section>
-                )}
-                {isAdmin && (
-                  <>
-                    <section className="panel o-invite">
-                      <div className="sec-head"><span className="sec-ico">{ICONS.mail}</span><h2>Invitation link</h2></div>
-                        <div className="invite">
-                        {token && <input readOnly aria-label="Invitation link" value={inviteUrl(token)} onFocus={(e) => e.target.select()} />}
-                        {token && <button type="button" className="ibtn red" onClick={copy} aria-label="Copy invitation link" title={copied ? 'Copied' : 'Copy link'}>{copied ? ICONS.check : ICONS.copy}</button>}
-                        <button type="button" className="ibtn" onClick={regenerate} aria-label="Generate a new invitation link" title="Regenerate link">{ICONS.refresh}</button>
-                      </div>
-                      {!token && <p className="sec-sub" style={{ marginTop: '.7rem' }}>For security, the link is only shown right after it is created. Use the refresh icon to generate a new one to share.</p>}
-                    </section>
-
-                    <section className="panel o-settings">
-                      <div className="sec-head"><span className="sec-ico">{ICONS.coin}</span><h2>Room settings</h2></div>
-                      <BudgetForm key={room.id} room={room} />
-                    </section>
-                  </>
-                )}
-              </div>
-            )}
-          </div>
+          {isAdmin && (
+            <section className="rm-danger" aria-label="Game controls">
+              {!ended && <button type="button" className="btn btn-ghost" onClick={() => setEndOpen(true)}>{ICONS.flag}End game</button>}
+              <button type="button" className="btn btn-danger" onClick={() => setDelOpen(true)}>{ICONS.trash}Delete game</button>
+            </section>
+          )}
 
           {confirming && (
             <Modal title="Start the game?" titleId="start-title" busy={starting} onClose={() => setConfirming(false)}>
@@ -306,20 +321,55 @@ export default function Room() {
               </div>
             </Modal>
           )}
-          {endedOk && (
-            <Modal title="Game ended" titleId="ended-title" onClose={() => setEndedOk(false)}>
-              <p>The game has ended successfully. Thanks for spreading the joy! You can now create a new room whenever you like.</p>
+
+          {endOpen && (
+            <Modal title="End this game?" titleId="end-title" busy={ending} onClose={() => setEndOpen(false)}>
+              <p>
+                The game will be marked as <b>finished for everyone</b>. Nobody else can join, and you can create a new room afterwards.
+                The room, its participants and past conversations stay available to read. This can't be undone.
+              </p>
               <div className="modal-actions">
-                <button type="button" className="btn btn-red" onClick={() => setEndedOk(false)}>OK</button>
+                <button className="btn btn-red" onClick={finish} disabled={ending}>{ending ? 'Ending...' : 'Yes, end game'}</button>
+                <button className="btn btn-ghost" onClick={() => setEndOpen(false)} disabled={ending}>Cancel</button>
               </div>
             </Modal>
           )}
-          {endOpen && (
-            <Modal title="End this game?" titleId="end-title" busy={ending} onClose={() => setEndOpen(false)}>
-              <p>The room will close and nobody else can join. This can't be undone.</p>
+
+          {delOpen && (
+            <Modal title="Delete this game?" titleId="del-title" busy={deleting} onClose={() => setDelOpen(false)}>
+              <p>
+                <b>"{room.room_name}"</b> will be deleted permanently for <b>everyone</b>: the room, all participants,
+                the draw and every anonymous message. This can't be undone. If you only want to finish the game, use End game instead.
+              </p>
               <div className="modal-actions">
-                <button className="btn btn-red" onClick={finish} disabled={ending}>{ending ? 'Ending...' : 'Yes, end it'}</button>
-                <button className="btn btn-ghost" onClick={() => setEndOpen(false)} disabled={ending}>Cancel</button>
+                <button className="btn btn-danger solid" onClick={doDelete} disabled={deleting}>{deleting ? 'Deleting...' : 'Yes, delete forever'}</button>
+                <button className="btn btn-ghost" onClick={() => setDelOpen(false)} disabled={deleting}>Cancel</button>
+              </div>
+            </Modal>
+          )}
+
+          {removeTarget && (
+            <Modal title={'Remove ' + removeTarget.member_name + '?'} titleId="rm-title" busy={removing} onClose={() => setRemoveTarget(null)}>
+              <p>
+                They will be taken out of this room and left out of the draw. Their profile and wishlist are not deleted.
+                They can only come back if they use the invitation link again, so generate a new link if you want to keep them out.
+              </p>
+              <div className="modal-actions">
+                <button className="btn btn-red" onClick={doRemove} disabled={removing}>{removing ? 'Removing...' : 'Yes, remove'}</button>
+                <button className="btn btn-ghost" onClick={() => setRemoveTarget(null)} disabled={removing}>Cancel</button>
+              </div>
+            </Modal>
+          )}
+
+          {endedOk && (
+            <Modal title="Game ended" titleId="ended-title" onClose={() => setEndedOk(null)}>
+              <p>
+                {endedOk === 'host'
+                  ? 'The game has ended successfully. Thanks for spreading the joy! You can now create a new room whenever you like.'
+                  : 'The host has ended this game. Thanks for taking part and spreading the joy! You can still read your past conversations.'}
+              </p>
+              <div className="modal-actions">
+                <button type="button" className="btn btn-red" onClick={() => setEndedOk(null)}>OK</button>
               </div>
             </Modal>
           )}

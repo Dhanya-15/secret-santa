@@ -43,16 +43,16 @@ export default function CreateRoom() {
       <Art.Defs />
       <div className="cr">
         <aside className="cr-side">
-          <p className="script">Start a celebration</p>
+          <p className="script">Start celebrating</p>
           <h1>Create a room</h1>
-          <p className="meta">You become the host. After this step you get a private link to invite your friends.</p>
+          <p className="meta">You are the host. Get a private link to invite your friends.</p>
           {wide && <div className="art" aria-hidden="true"><Real3D variant="open" /></div>}
         </aside>
 
         <section className="panel cr-form">
           <form className="form3d" onSubmit={submit} noValidate>
             <Field label="Group name" icon="gift" placeholder="e.g. Office Secret Santa" value={f.name} onChange={set('name')} />
-            <CurrencySelect label="Currency" value={f.currency} onChange={set('currency')} />
+            <CurrencySelect label="Currency" noIcon value={f.currency} onChange={set('currency')} />
             <div className="row">
               <Field label="Minimum budget" icon={sym} type="number" min="100" step="1" inputMode="numeric" placeholder="100" value={f.min} onChange={set('min')} />
               <Field label="Maximum budget" icon={sym} type="number" min="100" step="1" inputMode="numeric" placeholder="100" value={f.max} onChange={set('max')} />

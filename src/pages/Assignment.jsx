@@ -4,6 +4,7 @@ import { getAssignment, money } from '../lib/rooms'
 import { fireConfetti } from '../lib/confetti'
 import { flySanta } from '../lib/santa'
 import Shell from '../components/Shell'
+import XmasScenery from '../components/Scenery'
 import Tilt from '../components/Tilt'
 import Real3D from '../components/Real3D'
 import * as Art from '../components/Art3D'
@@ -16,7 +17,12 @@ export default function Assignment() {
   const [data, setData] = useState(undefined)      // undefined = loading, null = none
   const [error, setError] = useState('')
   const [stage, setStage] = useState('wrapped')    // wrapped, opening, open
-
+  const locked = Boolean(data) && stage !== 'open'
+  useEffect(() => {                                   // no page scrolling until the gift has been opened
+    if (!locked) return
+    document.documentElement.classList.add('xs-lock')
+    return () => document.documentElement.classList.remove('xs-lock')
+  }, [locked])
   useEffect(() => {
     getAssignment(id).then(setData).catch((e) => { setError(e.message); setData(null) })
   }, [id])
@@ -42,6 +48,7 @@ export default function Assignment() {
         </section>
       )}
 
+      {locked && <XmasScenery />}
       {data && stage !== 'open' && (
         <section className="panel reveal">
           <p className="eyebrow dark">Your Secret Santa gift is ready</p>
@@ -77,16 +84,14 @@ export default function Assignment() {
               </div>
             </section>
 
-            <div className="rv-tiles">
-              <div className="rv-tile">
+            <div className="rv-facts">
+              <div className="rv-fact" title="Gift budget">
                 <span className="rv-ico">{ICONS.coin}</span>
-                <small>Gift budget</small>
                 <b>{money(data.min_budget, data.currency)} - {money(data.max_budget, data.currency)}</b>
               </div>
               {data.exchange_date && (
-                <div className="rv-tile">
+                <div className="rv-fact" title="Exchange date">
                   <span className="rv-ico">{ICONS.calendar}</span>
-                  <small>Exchange date</small>
                   <b>{new Date(data.exchange_date + 'T00:00').toLocaleDateString('en-IN', { dateStyle: 'medium' })}</b>
                 </div>
               )}

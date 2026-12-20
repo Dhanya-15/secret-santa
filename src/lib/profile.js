@@ -5,6 +5,7 @@ const NO_PROFILE = "Your profile isn't set up yet. Please refresh the page and t
 
 // Turn database errors into messages a person can understand
 const friendly = (msg = '') => {
+  if (/duplicate key|unique constraint/i.test(msg)) return 'That item is already on your wishlist.'
   if (/row-level security/i.test(msg)) return LOCKED
   if (/foreign key|coerce the result|single JSON object/i.test(msg)) return NO_PROFILE
   if (/check constraint/i.test(msg)) return 'Some details are too short or too long. Please check them and try again.'
@@ -42,7 +43,7 @@ export async function addWish(userId, text) {
     .insert({ user_id: userId, item_name: text.trim() }).select('id,item_name').single()
   let r = await insert()
   if (r.error && /foreign key/i.test(r.error.message)) { await ensure(); r = await insert() }
-  if (r.error && /duplicate key|unique/i.test(r.error.message)) throw new Error('That item is already in your wishlist.')
+  if (r.error && /duplicate key|unique/i.test(r.error.message)) throw new Error('That item is already on your wishlist.')
   return ok(r)
 }
 

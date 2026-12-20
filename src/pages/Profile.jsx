@@ -78,12 +78,12 @@ export default function Profile() {
   const add = (e) => {
     e.preventDefault()
     if (!newItem.trim()) return
-    if (wishes.some((w) => norm(w.item_name) === norm(newItem))) return setWMsg('That item is already in your wishlist.')
+    if (wishes.some((w) => norm(w.item_name) === norm(newItem))) return setWMsg('That item is already on your wishlist.')
     run(async () => { setWishes([...wishes, await db.addWish(user.id, newItem)]); setNewItem('') })
   }
   const save = (id, text) => text.trim()
     ? wishes.some((w) => w.id !== id && norm(w.item_name) === norm(text))
-      ? setWMsg('That item is already in your wishlist.')
+      ? setWMsg('That item is already on your wishlist.')
       : run(async () => { const r = await db.editWish(id, text); setWishes(wishes.map((w) => (w.id === id ? r : w))) })
     : setWMsg('A wishlist item cannot be empty.')
   const remove = (id) => run(async () => { await db.removeWish(id); setWishes(wishes.filter((w) => w.id !== id)) })

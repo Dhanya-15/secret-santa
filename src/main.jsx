@@ -15,6 +15,7 @@ import Profile from './pages/Profile'
 import Assignment from './pages/Assignment'
 import Messages from './pages/Messages'
 import MyRooms from './pages/MyRooms'
+import Loader from './components/Loader'
 import './styles.css'
 
 // Chrome's "Desktop site" draws a phone about 980px wide, then zooms out.
@@ -30,11 +31,10 @@ window.addEventListener('resize', syncDesktopMode)
 function Gate({ need, children }) {
   const { session, loading, hold } = useAuth()
   const location = useLocation()
-  if (loading) return <div className="boot" aria-label="Loading">🎁</div>
+  if (loading) return <Loader />
   // Logged-out visitors are sent to login, and come back to the invite afterwards
   if (need && !session) return <Navigate to="/login" replace state={{ from: location }} />
   if (!need && session && !hold) return <Navigate to={location.state?.from?.pathname ?? '/dashboard'} replace />
-  if (loading) return <div className="boot"><div className="spin" role="status" aria-label="Loading" /></div>
   return children
 }
 

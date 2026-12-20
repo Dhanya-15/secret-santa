@@ -59,3 +59,6 @@ export function budgetError(minV, maxV) {
   if (min > max) return 'Minimum budget cannot be more than the maximum.'
   return ''
 }
+export const removeMember = async (roomId, memberId) =>
+  unwrap(await supabase.rpc('remove_member', { p_room_id: roomId, p_member_id: memberId }))
+export const deleteRoom = async (roomId) => unwrap(await supabase.rpc('delete_room', { p_room_id: roomId }))
