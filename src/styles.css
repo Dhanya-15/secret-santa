@@ -1335,3 +1335,17 @@ html.xs-lock .gl3d-btn{width:min(22rem,88%,40dvh)}
   .pf-wish .wlist{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-right:.3rem}
 }
 @media (max-width:860px){.pf-wish .wlist{max-height:20rem;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}}
+
+/* ---- v9: share-number switch + contact line on the reveal card ---- */
+.switch-row{display:flex;align-items:flex-start;gap:.8rem;margin:.2rem .2rem 1rem;cursor:pointer}
+.switch-row.off{opacity:.55;cursor:not-allowed}
+.switch-row input{position:absolute;opacity:0;width:0;height:0}
+.switch{flex:none;position:relative;width:2.8rem;height:1.6rem;margin-top:.1rem;border-radius:999px;background:#cdbf9a;transition:background .2s}
+.switch::after{content:"";position:absolute;top:.2rem;left:.2rem;width:1.2rem;height:1.2rem;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
+.switch-row input:checked+.switch{background:#0D513C}
+.switch-row input:checked+.switch::after{transform:translateX(1.2rem)}
+.switch-row input:focus-visible+.switch{outline:2px solid #D5AD59;outline-offset:2px}
+.switch-txt b{display:block;font-size:.92rem;color:#183D30}
+.switch-txt small{display:block;margin-top:.15rem;font-size:.78rem;line-height:1.45;color:#5c6f63}
+.rv-block a{color:#0D513C;font-weight:600;text-decoration:none}
+.rv-block a:hover{text-decoration:underline}

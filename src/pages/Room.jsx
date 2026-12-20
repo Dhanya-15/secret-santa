@@ -226,7 +226,7 @@ export default function Room() {
               </Tilt>
               <Tilt as={Link} to={'/messages/' + id} className="rcta green">
                 <span className="rcta-ico">{ICONS.send}</span>
-                <div><b>Anonymous messages</b><small>{chatOpen ? 'Chat without revealing yourself' : 'Read-only: messaging is closed'}</small></div>
+                <div><b>Anonymous Chat</b><small>{chatOpen ? 'Chat without revealing yourself' : 'Read-only: messaging is closed'}</small></div>
                 {unread > 0 && <span className="dot">{unread}</span>}
                 {ICONS.arrow}
               </Tilt>
@@ -237,8 +237,8 @@ export default function Room() {
             <p className={'rm-note' + (chatOpen ? '' : ' closed')} role="note">
               <span className="rm-note-ico">{ICONS.info}</span>
               <span className="rm-note-txt">{chatOpen
-                ? <>Messaging stays open until the end of <b>{fmtDate(room.exchange_date)}</b>. After that it is switched off for everyone, including the host, but you can still read past conversations.</>
-                : <>The exchange date (<b>{fmtDate(room.exchange_date)}</b>) has passed, so messaging is closed for everyone, including the host. You can still read your previous conversations.</>}</span>
+                ? <>Messaging stays open until the end of <b>{fmtDate(room.exchange_date)}</b>. After that it will be closed for everyone, but you can still read past conversations.</>
+                : <>The exchange date (<b>{fmtDate(room.exchange_date)}</b>) has passed, so messaging is closed for everyone. You can still read your previous conversations.</>}</span>
             </p>
           )}
 

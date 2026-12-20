@@ -78,7 +78,7 @@ export default function Messages() {
       <section className="chead">
         <div>
           <p className="eyebrow">Whisper a little magic</p>
-          <h1>Anonymous messages</h1>
+          <h1>Anonymous Chat</h1>
           <span className={'gstate ' + (over ? 'over' : 'live')} role="status"><i aria-hidden="true" />{over ? 'Chat Closed' : 'Live'}</span>
           <p className="meta">Only you and your match can read this chat. Names are never shown.</p>
         </div>

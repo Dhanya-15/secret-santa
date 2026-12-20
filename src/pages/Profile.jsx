@@ -38,7 +38,7 @@ function WishRow({ n, item, locked, onSave, onRemove }) {
 
 export default function Profile() {
   const { user } = useAuth()
-  const [form, setForm] = useState({ name: '', address: '', phone: '' })
+  const [form, setForm] = useState({ name: '', address: '', phone: '', share: false })
   const [orig, setOrig] = useState(null)
   const [wishes, setWishes] = useState([])
   const [locked, setLocked] = useState(false)
@@ -51,14 +51,14 @@ export default function Profile() {
   useEffect(() => {
     Promise.all([db.getProfile(user.id), db.getWishlist(user.id), db.isWishlistLocked(), db.getPhone(user.id)])
       .then(([p, w, l, ph]) => {
-        const v = { name: p.full_name, address: p.address, phone: ph }
+        const v = { name: p.full_name, address: p.address, phone: ph.phone, share: ph.share }
         setForm(v); setOrig(v); setWishes(w); setLocked(l)
       })
       .catch((e) => setPMsg({ kind: 'error', text: e.message }))
       .finally(() => setLoaded(true))
   }, [user.id])
 
-  const dirty = orig && (form.name.trim() !== orig.name || form.address.trim() !== orig.address || db.cleanPhone(form.phone) !== orig.phone)
+  const dirty = orig && (form.name.trim() !== orig.name || form.address.trim() !== orig.address || db.cleanPhone(form.phone) !== orig.phone || form.share !== orig.share)
 
   async function saveProfile(e) {
     e.preventDefault()
@@ -68,8 +68,9 @@ export default function Profile() {
     setSaving(true)
     try {
       await db.saveProfile(user.id, form)
-      if (db.cleanPhone(form.phone) !== orig.phone) await db.savePhone(user.id, form.phone)
-      const v = { name: form.name.trim(), address: form.address.trim(), phone: db.cleanPhone(form.phone) }
+      const phone = db.cleanPhone(form.phone), share = phone ? form.share : false
+      if (phone !== orig.phone || share !== orig.share) await db.savePhone(user.id, form.phone, share)
+      const v = { name: form.name.trim(), address: form.address.trim(), phone, share }
       setForm(v); setOrig(v)
       setPMsg({ kind: 'ok', text: 'Saved' })
     } catch (err) { setPMsg({ kind: 'error', text: err.message }) }
@@ -124,7 +125,14 @@ export default function Profile() {
                 value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
               <Field label="Mobile number (optional)" icon="phone" type="tel" inputMode="tel" placeholder="e.g. +91 98765 43210" autoComplete="tel"
                 value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
-              <p className="field-hint">Private. It is never shown to other participants. If a delivery needs a contact number, you can share it yourself in the anonymous chat.</p>
+              <label className={'switch-row' + (form.phone.trim() ? '' : ' off')}>
+                <input type="checkbox" checked={form.share && Boolean(form.phone.trim())} disabled={!form.phone.trim()}
+                  onChange={(e) => setForm({ ...form, share: e.target.checked })} />
+                <span className="switch" aria-hidden="true" />
+                <span className="switch-txt"><b>Share my number with my Secret Santa</b>
+                  <small>Off by default. If you turn it on, only the person who draws you sees it, and only after names are drawn. Nobody else can. You can turn it off any time.</small>
+                </span>
+              </label>
               <div className="pf-actions">
                 <button className="btn btn-red" disabled={!dirty || saving}>{saving ? 'Saving...' : 'Save changes'}</button>
                 <Notice kind={pMsg.kind}>{pMsg.text}</Notice>

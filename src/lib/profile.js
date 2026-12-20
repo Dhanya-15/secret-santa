@@ -60,18 +60,19 @@ export async function removeWish(id) {
 }
 
 // ---- Optional mobile number: kept in its own table that only the owner can read or write.
-// It is never returned by any room, participant, assignment or chat query.
+// It reaches another person only through get_my_assignment, and only if the owner switched sharing on.
 export const cleanPhone = (s = '') => s.replace(/[\s\-()]/g, '')
 export const phoneOk = (s) => s === '' || /^\+?[0-9]{7,15}$/.test(s)
 
 export async function getPhone(id) {
-  const { data, error } = await supabase.from('profile_contacts').select('phone').eq('user_id', id).maybeSingle()
-  return error ? '' : data?.phone ?? ''      // fails soft so the profile still loads before the SQL is run
+  const { data, error } = await supabase.from('profile_contacts').select('phone,share_with_santa').eq('user_id', id).maybeSingle()
+  return error ? { phone: '', share: false }   // fails soft so the profile still loads before the SQL is run
+    : { phone: data?.phone ?? '', share: Boolean(data?.share_with_santa) }
 }
-export async function savePhone(id, phone) {
+export async function savePhone(id, phone, share = false) {
   const value = cleanPhone(phone)
   const { error } = value
-    ? await supabase.from('profile_contacts').upsert({ user_id: id, phone: value, updated_at: new Date().toISOString() })
+    ? await supabase.from('profile_contacts').upsert({ user_id: id, phone: value, share_with_santa: Boolean(share), updated_at: new Date().toISOString() })
     : await supabase.from('profile_contacts').delete().eq('user_id', id)
   if (error) throw new Error(/check constraint/i.test(error.message) ? 'Enter a valid mobile number (7 to 15 digits).' : friendly(error.message))
 }

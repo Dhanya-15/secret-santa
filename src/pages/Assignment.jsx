@@ -74,6 +74,16 @@ export default function Assignment() {
               <div><small>Delivery address</small><p style={{ whiteSpace: 'pre-line' }}>{data.recipient_address}</p></div>
             </section>
 
+            {data.recipient_phone && (
+              <section className="rv-block">
+                <span className="rv-ico">{ICONS.phone}</span>
+                <div>
+                  <small>Contact number (shared by them for delivery)</small>
+                  <p><a href={'tel:' + data.recipient_phone}>{data.recipient_phone}</a></p>
+                </div>
+              </section>
+            )}
+
             <section className="rv-block">
               <span className="rv-ico">{ICONS.gift}</span>
               <div>
