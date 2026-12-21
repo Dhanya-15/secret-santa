@@ -145,11 +145,13 @@ export default function Profile() {
               <Field label="Delivery address (optional)" icon="home" multiline rows={3} placeholder="House, street, city, PIN" autoComplete="street-address"
                 value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
               <ShareSwitch checked={form.shareAddress} disabled={!form.address.trim()} onChange={(v) => setForm({ ...form, shareAddress: v })}
-                title="Share my address with my Secret Santa"/>
+                title="Share my address with my Secret Santa"
+                text="Off by default. Only your Secret Santa sees it, after names are drawn." />
               <Field label="Mobile number (optional)" icon="phone" type="tel" inputMode="tel" placeholder="e.g. +91 98765 43210" autoComplete="tel"
                 value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
               <ShareSwitch checked={form.sharePhone} disabled={!form.phone.trim()} onChange={(v) => setForm({ ...form, sharePhone: v })}
-                title="Share my number with my Secret Santa"/>
+                title="Share my number with my Secret Santa"
+                text="Off by default. Only your Secret Santa sees it, after names are drawn." />
               <div className="pf-actions">
                 <button className="btn btn-red" disabled={!dirty || saving}>{saving ? 'Saving...' : 'Save changes'}</button>
                 <Notice kind={pMsg.kind}>{pMsg.text}</Notice>
@@ -180,6 +182,19 @@ export default function Profile() {
                 <input aria-label="New wishlist item" placeholder="Add a gift idea" maxLength={200} value={newItem} onChange={(e) => setNewItem(e.target.value)} />
                 <button className="btn btn-red btn-sm" disabled={!newItem.trim()}>Add</button>
               </form>
+            )}
+
+            {wishes.length <= 7 && (
+              <aside className="wish-tip">
+                <b>{locked ? 'What happens next' : 'Tips for a great wishlist'}</b>
+                {locked
+                  ? <p>Your Secret Santa already has this list. You can still chat with them anonymously from your room, and drop hints about sizes or colours there.</p>
+                  : <ul>
+                      <li>Add 3 to 5 ideas at different prices.</li>
+                      <li>Mention size, colour or brand where it helps.</li>
+                      <li>Keep ideas within your room's budget.</li>
+                    </ul>}
+              </aside>
             )}
           </section>
         </div>
