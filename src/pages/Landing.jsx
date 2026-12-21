@@ -72,7 +72,7 @@ export default function Landing() {
 
       <section className="hero">
         <div className="hero-copy">
-          <p className="script">Make Christmas a Little More</p>
+          <p className="script">Make Christmas a Little</p>
           <h1 className="script-xl">Magical</h1>
           <p className="lead">Create your own Secret Santa room, invite your loved ones, and discover the joy of giving surprises.</p>
           <div className="cta">
