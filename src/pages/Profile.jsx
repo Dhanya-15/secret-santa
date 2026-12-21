@@ -145,13 +145,11 @@ export default function Profile() {
               <Field label="Delivery address (optional)" icon="home" multiline rows={3} placeholder="House, street, city, PIN" autoComplete="street-address"
                 value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
               <ShareSwitch checked={form.shareAddress} disabled={!form.address.trim()} onChange={(v) => setForm({ ...form, shareAddress: v })}
-                title="Share my address with my Secret Santa"
-                text="Off by default. If you turn it on, only the person who draws you sees it, and only after names are drawn. If you leave it off, they can ask you in the anonymous chat." />
+                title="Share my address with my Secret Santa"/>
               <Field label="Mobile number (optional)" icon="phone" type="tel" inputMode="tel" placeholder="e.g. +91 98765 43210" autoComplete="tel"
                 value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
               <ShareSwitch checked={form.sharePhone} disabled={!form.phone.trim()} onChange={(v) => setForm({ ...form, sharePhone: v })}
-                title="Share my number with my Secret Santa"
-                text="Off by default. If you turn it on, only the person who draws you sees it, and only after names are drawn. Nobody else can. You can turn it off any time." />
+                title="Share my number with my Secret Santa"/>
               <div className="pf-actions">
                 <button className="btn btn-red" disabled={!dirty || saving}>{saving ? 'Saving...' : 'Save changes'}</button>
                 <Notice kind={pMsg.kind}>{pMsg.text}</Notice>
