@@ -1356,3 +1356,9 @@ html.xs-lock .gl3d-btn{width:min(22rem,88%,40dvh)}
 .wish-gate b{color:#183D30;font-size:1rem}
 .wish-gate p{margin:0;font-size:.9rem;line-height:1.5;color:#5c4a14}
 .pf-return{display:flex;flex-wrap:wrap;align-items:center;gap:.7rem;margin:0 0 1rem;padding:.8rem 1.1rem;border-radius:1.1rem;background:#FFF3D6;border:1px solid rgba(213,173,89,.8);color:#5c4a14;font-size:.92rem}
+
+/* ---- v11: wishlist rows keep their natural height on laptop ---- */
+@media (min-width:861px){
+  .pf-wish .wlist{flex:0 1 auto;align-content:start;grid-auto-rows:max-content}
+  .pf-wish .wempty{flex:0 1 auto}
+}
